@@ -1,6 +1,7 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Activity as ActivityIcon, CalendarDays, CircleHelp, Download, Moon, Settings, Sun, Upload, WifiOff, X } from 'lucide-react';
-import { defaults, emptyDay, readState, toKey } from './data.js';
+import { defaults, emptyDay, toKey } from './data.js';
+import { loadState, onExternalChange, saveState } from './storage.js';
 import { FoodIcon, Mark } from './Icons.jsx';
 import { Diary, History } from './Diary.jsx';
 import { ActivityPage, BaselineForm, EnergyBalance, WorkoutForm } from './Activity.jsx';
@@ -12,6 +13,9 @@ import { readDiet, readDietMenu, restoreDiet } from './diet.js';
 import { backupFileName, backupSummary, createBackup, parseBackup } from './backup.js';
 import { clockMinute, hydrationDefaults, timeToMinute, updateHydration } from './hydration.js';
 import { Scale } from './Tools.jsx';
+import { applyUpdate, onUpdateReady } from './updates.js';
+import Onboarding from './Onboarding.jsx';
+import Reminders from './Reminders.jsx';
 
 const sections = [
   { id: 'diary', label: 'Diário', icon: CalendarDays },
@@ -203,8 +207,10 @@ function Modal({ title, children, onClose, variant }) {
   </dialog>;
 }
 
-function SettingsForm({ goal, theme, toggleTheme, onSave, onHelp, hydrationOpen }) {
+function SettingsForm({ goal, mode: initialMode, theme, toggleTheme, onSave, onHelp, onProfile, hydrationOpen }) {
+  const [mode, setMode] = useState(initialMode);
   const [kcal, setKcal] = useState(goal.kcal);
+  const [protein, setProtein] = useState(goal.protein ?? '');
   const [water, setWater] = useState(goal.water);
   const hydration = { ...hydrationDefaults, ...goal };
   const [waterMl, setWaterMl] = useState(hydration.waterMl);
@@ -223,10 +229,17 @@ function SettingsForm({ goal, theme, toggleTheme, onSave, onHelp, hydrationOpen 
       event.currentTarget.querySelector('.hydration-settings').open = true;
       return;
     }
-    onSave({ ...goal, kcal: Number(kcal), water: Number(water), waterMl: Number(waterMl), hydrationStart, hydrationEnd });
+    onSave({ ...goal, kcal: Number(kcal), protein: protein === '' ? undefined : Number(protein), water: Number(water), waterMl: Number(waterMl), hydrationStart, hydrationEnd }, mode);
   }}>
     <div className="settings-theme"><span>Aparência</span><button type="button" className="button secondary" onClick={toggleTheme}>{theme === 'dark' ? <Sun size={17}/> : <Moon size={17}/>} {theme === 'dark' ? 'Usar tema claro' : 'Usar tema escuro'}</button></div>
+    <fieldset className="segmented"><legend>Modo de acompanhamento</legend>
+      {[['simple', 'Simples'], ['detailed', 'Detalhado']].map(([id, label]) => <label key={id} className={mode === id ? 'selected' : undefined}>
+        <input type="radio" name="mode" value={id} checked={mode === id} onChange={() => setMode(id)}/>{label}</label>)}
+    </fieldset>
+    <p className="small muted">{mode === 'simple' ? 'A tela inicial mostra a nota do dia e o gramado, sem contar calorias.' : 'A tela inicial mostra calorias, macronutrientes, metas e saldo de energia.'}</p>
+    <button type="button" className="button secondary" onClick={onProfile}>Recalcular minhas referências</button>
     <label>Referência de energia (kcal/dia)<input type="number" inputMode="numeric" min="1" max="20000" step="1" required value={kcal} onChange={(event) => setKcal(event.target.value)}/></label>
+    <label>Meta de proteína (g/dia)<input type="number" inputMode="numeric" min="10" max="400" step="1" value={protein} placeholder="Opcional" onChange={(event) => setProtein(event.target.value)}/></label>
     <label>Meta de água (copos por dia)<input type="number" inputMode="numeric" min="1" max="24" step="1" required value={water} onChange={(event) => setWater(event.target.value)}/></label>
     <details className="hydration-settings" open={hydrationOpen || undefined}>
       <summary>Volume e horários da hidratação</summary>
@@ -238,7 +251,7 @@ function SettingsForm({ goal, theme, toggleTheme, onSave, onHelp, hydrationOpen 
       <p className="small muted">A janela ajuda a comparar o volume registrado com o ritmo da sua meta ao longo do dia.</p>
     </details>
     {error && <p className="feedback" role="alert">{error}</p>}
-    <p className="small muted">Os valores iniciais de 2.000 kcal e 8 copos são referências editáveis. Seus registros ficam neste navegador.</p>
+    <p className="small muted">As referências são editáveis. Seus registros ficam neste dispositivo.</p>
     <div className="actions wrap"><button type="button" className="button secondary" onClick={onHelp}>Ajuda e instalação</button><button className="button primary">Salvar preferências</button></div>
   </form>;
 }
@@ -253,8 +266,8 @@ function Help() {
   </div>;
 }
 
-export default function App() {
-  const [state, setState] = useState(readState);
+export default function App({ initialState }) {
+  const [state, setState] = useState(initialState);
   const [today, setToday] = useState(() => toKey(new Date()));
   const [date, setDate] = useState(today);
   const [page, setPage] = useState('diary');
@@ -264,19 +277,25 @@ export default function App() {
   const [online, setOnline] = useState(navigator.onLine);
   const [notice, setNotice] = useState(null);
   const [storageError, setStorageError] = useState(false);
+  const [updateReady, setUpdateReady] = useState(false);
   const noticeTimeout = useRef(null);
   const dialogTrigger = useRef(null);
   const stateRef = useRef(state);
   const day = state.days[date] || emptyDay();
   const baseline = state.activitySettings?.baselineKcal ?? null;
+  const simple = state.profile?.mode === 'simple';
+
+  useEffect(() => onUpdateReady(setUpdateReady), []);
+  useEffect(() => {
+    if (!initialState.profile) setModal({ type: 'onboarding' });
+  }, []);
 
   useEffect(() => {
     const status = () => setOnline(navigator.onLine);
-    const sync = (event) => {
-      if (event.key !== 'grama-v1') return;
-      stateRef.current = readState();
-      setState(stateRef.current);
-    };
+    const stopSync = onExternalChange(() => loadState().then((loaded) => {
+      stateRef.current = loaded;
+      setState(loaded);
+    }).catch(() => {}));
     const refreshToday = () => {
       const current = toKey(new Date());
       setToday((previous) => {
@@ -287,14 +306,13 @@ export default function App() {
     const midnightCheck = setInterval(refreshToday, 30000);
     window.addEventListener('online', status);
     window.addEventListener('offline', status);
-    window.addEventListener('storage', sync);
     window.addEventListener('focus', refreshToday);
     return () => {
       clearTimeout(noticeTimeout.current);
       clearInterval(midnightCheck);
       window.removeEventListener('online', status);
       window.removeEventListener('offline', status);
-      window.removeEventListener('storage', sync);
+      stopSync();
       window.removeEventListener('focus', refreshToday);
     };
   }, []);
@@ -332,21 +350,17 @@ export default function App() {
   }
 
   function commit(mutate) {
-    const seed = storageError ? stateRef.current : readState();
-    const updated = mutate(seed);
-    try {
-      localStorage.setItem('grama-v1', JSON.stringify(updated));
-      setStorageError(false);
-      requestPersistence();
-    } catch {
-      setStorageError(true);
-    }
+    const updated = mutate(stateRef.current);
     stateRef.current = updated;
     setState(updated);
+    saveState(updated).then(() => {
+      setStorageError(false);
+      requestPersistence();
+    }, () => setStorageError(true));
   }
 
   async function exportBackup() {
-    const text = createBackup({ state: readState(), diet: await readDiet(), theme });
+    const text = createBackup({ state: stateRef.current, diet: await readDiet(), theme });
     const delivered = await deliverBackup(text, backupFileName());
     if (delivered) {
       try { localStorage.setItem('grama-last-backup', String(Date.now())); } catch {}
@@ -356,16 +370,36 @@ export default function App() {
   }
 
   async function restoreBackup(backup) {
-    localStorage.setItem('grama-v1', JSON.stringify(backup.state));
+    // Push subscriptions belong to one device, so restored reminders start switched off here.
+    const restored = backup.state.reminders ? { ...backup.state, reminders: { ...backup.state.reminders, active: false } } : backup.state;
+    await saveState(restored);
     await restoreDiet(backup.diet);
-    stateRef.current = backup.state;
-    setState(backup.state);
+    stateRef.current = restored;
+    setState(restored);
     setStorageError(false);
     setDietMenu(backup.diet?.menu || []);
     setTheme(backup.theme);
     requestPersistence();
     close();
     notify('Backup restaurado.');
+  }
+
+  function finishOnboarding({ profile, goal, activity }) {
+    commit((current) => ({
+      ...current,
+      profile,
+      goal,
+      activitySettings: activity ? { ...current.activitySettings, ...activity } : current.activitySettings,
+    }));
+    setModal(null);
+    notify(activity ? 'Referências calculadas.' : 'Tudo pronto.');
+  }
+
+  function closeModal() {
+    if (modal?.type === 'onboarding' && !stateRef.current.profile) {
+      commit((current) => ({ ...current, profile: { mode: 'detailed', objective: null } }));
+    }
+    setModal(null);
   }
 
   function updateDay(key, update) {
@@ -479,7 +513,7 @@ export default function App() {
   }
 
   const openBaseline = () => showModal({ type: 'baseline' });
-  const close = () => setModal(null);
+  const close = closeModal;
   const toggleTheme = () => setTheme((current) => current === 'dark' ? 'light' : 'dark');
   const recent = modal?.type === 'editor' ? recentFoods(state.days) : [];
   const modalTitles = {
@@ -491,17 +525,18 @@ export default function App() {
     workout: modal?.activity?.label,
     baseline: 'Gasto de referência',
     plannedMeal: modal?.option?.name,
+    onboarding: state.profile ? 'Perfil e referências' : 'Boas-vindas ao GRAMA',
   };
 
   return <>
     <Shell page={page} theme={theme} online={online} onNavigate={navigate} toggleTheme={toggleTheme} onSettings={() => showModal({ type: 'settings' })} onHelp={() => showModal({ type: 'help' })}>
       {storageError && <p className="feedback" role="alert">O navegador não conseguiu gravar os dados. Os registros desta sessão podem ser perdidos ao fechar o app.</p>}
-      {page === 'diary' && <Diary date={date} today={today} day={day} goal={state.goal || defaults.goal} onDate={setDate} onDiet={() => navigate('diet')} onAdd={(meal) => editFood({ meal })} onEdit={(entry) => editFood({ entry })} onRemove={removeFood} onVision={() => navigate('vision')} onWater={logWater} baseline={baseline} onHydrationSettings={() => showModal({ type: 'settings', hydrationOpen: true })}
+      {page === 'diary' && <Diary simple={simple} date={date} today={today} day={day} goal={state.goal || defaults.goal} onDate={setDate} onDiet={() => navigate('diet')} onAdd={(meal) => editFood({ meal })} onEdit={(entry) => editFood({ entry })} onRemove={removeFood} onVision={() => navigate('vision')} onWater={logWater} baseline={baseline} onHydrationSettings={() => showModal({ type: 'settings', hydrationOpen: true })}
         dietChoices={<DietChoices options={dietMenu} date={date} onDiet={() => navigate('diet')}
           onChoose={(option) => showModal({ type: 'plannedMeal', date, option })}/>}
-        energyPanel={(day.workouts?.length || baseline) ? <EnergyBalance day={day} baseline={baseline} onSettings={openBaseline} onActivity={() => navigate('activity')}/> : null}/>}
+        energyPanel={!simple && (day.workouts?.length || baseline) ? <EnergyBalance day={day} baseline={baseline} onSettings={openBaseline} onActivity={() => navigate('activity')}/> : null}/>}
       {page === 'diet' && <DietPage onBack={() => navigate('diary')} onNotice={notify} online={online}/>}
-      {page === 'history' && <History today={today} days={state.days} goal={state.goal} openDay={openDay}/>}
+      {page === 'history' && <History simple={simple} today={today} days={state.days} goal={state.goal} openDay={openDay}/>}
       {page === 'recipes' && <Recipes recipes={state.recipes} onAdd={() => showModal({ type: 'recipe' })} onEdit={(recipe) => showModal({ type: 'recipe', recipe })} onUse={(recipe) => showModal({ type: 'useRecipe', recipe, date })}/>}
       {page === 'activity' && <ActivityPage date={date} today={today} day={day} baseline={baseline} onDate={setDate}
         onAdd={(activity) => showModal({ type: 'workout', activity, date })}
@@ -509,6 +544,7 @@ export default function App() {
         onRemove={removeWorkout} onSettings={openBaseline}/>}
       {page === 'scale' && <Scale onFood={(prefilled, grams, afterSave) => editFood({ prefilled, grams, afterSave })}/>}
     </Shell>
+    {updateReady && <div className="update-banner" role="status"><span>Nova versão do GRAMA disponível.</span><button type="button" className="button primary" onClick={applyUpdate}>Atualizar</button><button type="button" className="icon-button" aria-label="Atualizar depois" onClick={() => setUpdateReady(false)}><X size={17}/></button></div>}
     {notice && <div className="toast"><span role="status">{notice.message}</span>{notice.undo && <button onClick={() => { notice.undo(); notify('Registro restaurado.'); }}>Desfazer</button>}<button className="icon-button" aria-label="Dispensar aviso" onClick={() => setNotice(null)}><X size={17}/></button></div>}
     {modal && <Modal key={modal.type} title={modalTitles[modal.type]} onClose={close} variant={modal.type === 'editor' ? 'registration-dialog' : modal.type === 'plannedMeal' ? 'planned-meal-dialog' : null}>
       {modal.type === 'editor' && <Registration date={modal.date} meal={modal.meal} entry={modal.entry} prefilled={modal.prefilled} grams={modal.grams}
@@ -519,7 +555,10 @@ export default function App() {
         notify('Receita salva.');
       }} onDelete={() => { commit((current) => ({ ...current, recipes: current.recipes.filter((item) => item.id !== modal.recipe.id) })); close(); notify('Receita excluída.'); }}/>}
       {modal.type === 'useRecipe' && <UseRecipe recipe={modal.recipe} onSave={saveRecipeToDay}/>}
-      {modal.type === 'settings' && <SettingsForm goal={state.goal} hydrationOpen={modal.hydrationOpen} theme={theme} toggleTheme={toggleTheme} onHelp={() => showModal({ type: 'help' })} onSave={(goal) => { commit((current) => ({ ...current, goal })); close(); notify('Preferências salvas.'); }}/>}
+      {modal.type === 'settings' && <SettingsForm goal={state.goal} mode={simple ? 'simple' : 'detailed'} hydrationOpen={modal.hydrationOpen} theme={theme} toggleTheme={toggleTheme} onHelp={() => showModal({ type: 'help' })} onProfile={() => showModal({ type: 'onboarding' })}
+        onSave={(goal, mode) => { commit((current) => ({ ...current, goal, profile: { ...current.profile, mode } })); close(); notify('Preferências salvas.'); }}/>}
+      {modal.type === 'onboarding' && <Onboarding profile={state.profile} goal={state.goal} onFinish={finishOnboarding}/>}
+      {modal.type === 'settings' && <Reminders settings={state.reminders} goal={{ ...hydrationDefaults, ...state.goal }} onChange={(reminders) => { commit((current) => ({ ...current, reminders })); notify(reminders.active ? 'Lembretes salvos.' : 'Lembretes desativados.'); }}/>}
       {modal.type === 'settings' && <DataBackup onExport={exportBackup} onRestore={restoreBackup}/>}
       {modal.type === 'help' && <Help/>}
       {modal.type === 'plannedMeal' && <PlannedMealForm option={modal.option} date={modal.date}

@@ -86,7 +86,7 @@ export function Vision({ onFood, onSearch }) {
   const messages = {
     loading: 'Preparando o modelo local…',
     classifying: 'Analisando a foto…',
-    unknown: 'Não encontrei uma sugestão no catálogo. Tente outra foto ou busque o alimento.',
+    unknown: 'Não reconheci uma fruta ou vegetal nesta foto. Para pratos e preparações, busque o alimento pelo nome.',
     error: 'A análise não pôde ser concluída. Na primeira utilização, abra este recurso com internet para baixar o modelo.',
     invalid: 'O navegador não conseguiu abrir a foto. Tente outra imagem ou adicione o alimento pela busca.',
     'too-large': 'Escolha uma foto de até 30 MB.',
@@ -94,7 +94,7 @@ export function Vision({ onFood, onSearch }) {
   };
 
   return <div className="vision-flow">
-    {photo && !['invalid', 'too-large'].includes(status) ? <img className="captured-photo" src={photo} alt="Foto selecionada para análise"/> : <div className="capture-intro"><FoodIcon name="vision" size={44}/><p>Enquadre um alimento por vez. A análise é feita no dispositivo e a foto não é enviada.</p></div>}
+    {photo && !['invalid', 'too-large'].includes(status) ? <img className="captured-photo" src={photo} alt="Foto selecionada para análise"/> : <div className="capture-intro"><FoodIcon name="vision" size={44}/><p>Reconhece frutas e vegetais inteiros, um por vez. Pratos montados e preparações ainda não são identificados. A análise é feita no dispositivo e a foto não é enviada.</p></div>}
     <input ref={camera} type="file" accept="image/*" capture="environment" hidden onChange={readFile}/>
     <input ref={gallery} type="file" accept="image/*" hidden onChange={readFile}/>
     {status !== 'idle' && <p className={'feedback' + (busy ? ' loading' : '')} role="status">{messages[status]}</p>}

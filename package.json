@@ -12,6 +12,8 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
+    "fake-indexeddb": "^6.2.8",
+    "http_ece": "^1.2.1",
     "playwright-core": "^1.65.1"
   },
   "scripts": {

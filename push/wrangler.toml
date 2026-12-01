@@ -1,0 +1,17 @@
+name = "grama-lembretes"
+main = "src/worker.js"
+compatibility_date = "2025-11-01"
+
+[triggers]
+crons = ["*/15 * * * *"]
+
+[vars]
+# Endereço do app publicado (vários separados por vírgula), sem barra no final.
+ALLOWED_ORIGIN = "https://gramas.pages.dev"
+VAPID_SUBJECT = "mailto:contato@example.com"
+VAPID_PUBLIC_KEY = "COLE_AQUI_A_CHAVE_PUBLICA"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "grama-lembretes"
+database_id = "COLE_AQUI_O_ID_DO_BANCO"

@@ -80,11 +80,3 @@ export function totals(entries) {
     return result;
   }, { ...emptyTotals });
 }
-
-export function readState() {
-  try {
-    const saved = JSON.parse(localStorage.getItem('grama-v1'));
-    if (saved && saved.days && Array.isArray(saved.recipes) && saved.goal) return saved;
-  } catch {}
-  return defaults;
-}

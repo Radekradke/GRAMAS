@@ -10,7 +10,22 @@ No iPhone, abra o endereço HTTPS no Safari, use o menu de compartilhar e seleci
 
 O registro reúne busca, itens recentes e Grama Vision. Informe os gramas com vírgula ou ponto, selecione uma porção rápida ou fotografe o visor da balança em gramas. A leitura do visor é feita no dispositivo e exige revisão do valor antes de preencher a porção. O primeiro uso requer conexão para carregar o leitor e o modelo.
 
-O Grama Vision analisa um alimento de cada vez no dispositivo. Sugestões surgem apenas quando uma categoria é compatível com o catálogo local. Confirme o nome e informe o peso. O modelo não estima porções e não decompõe pratos. O Grama Scale oferece tara cumulativa e entrada manual no iPhone. A leitura automática depende de um navegador com Web Bluetooth e de uma balança com o serviço GATT Weight Scale (0x181D). Veja os créditos no diretório `public/licencas`.
+O Grama Vision reconhece frutas e vegetais inteiros, um de cada vez, no dispositivo. Pratos montados e preparações não são identificados, e a interface orienta a usar a busca nesses casos. Sugestões surgem apenas quando uma categoria é compatível com o catálogo local. Confirme o nome e informe o peso. O modelo não estima porções e não decompõe pratos. O Grama Scale oferece tara cumulativa e entrada manual no iPhone. A leitura automática depende de um navegador com Web Bluetooth e de uma balança com o serviço GATT Weight Scale (0x181D). Veja os créditos no diretório `public/licencas`.
+
+## Primeiro acesso e modos de acompanhamento
+
+No primeiro acesso, o GRAMA pergunta como a pessoa prefere acompanhar o dia, qual é o objetivo e, opcionalmente, sexo biológico, idade, altura, peso e rotina. A referência de energia usa Mifflin-St Jeor multiplicada pelo fator da rotina sem treinos (1,2, 1,375 ou 1,55), porque os treinos registrados já entram no saldo. Para perder peso aplica-se 85% desse valor e para ganhar massa 110%, nunca abaixo do gasto em repouso. A proteína usa 1,2 g/kg para manter e 1,6 g/kg para os outros objetivos. Acima de IMC 30, o cálculo usa o peso correspondente ao IMC 25. Menores de 18 anos não recebem cálculo. Tudo pode ser refeito em **Configurações → Recalcular minhas referências**.
+
+- **Modo Simples:** a tela inicial mostra a **nota do dia**, formada por hábitos: três refeições registradas, água na meta, duas porções de frutas ou verduras, proteína suficiente, um treino e energia na medida. A energia só conta depois de três refeições e dentro de 85% a 115% da referência, para que comer muito pouco nunca seja recompensado. O Histórico mostra um **gramado** da semana, em que cada dia cresce conforme os hábitos cuidados, e a sequência de dias bons (metade ou mais dos hábitos). As calorias saem da tela inicial e da lista de refeições.
+- **Modo Detalhado:** mostra calorias, macronutrientes com a meta de proteína, a distribuição da energia entre os macronutrientes, o saldo de energia e, no Histórico, as médias dos últimos sete dias com registro.
+
+## Lembretes
+
+Em **Configurações → Lembretes**, a pessoa escolhe os horários do café da manhã, do almoço e do jantar, e recebe lembretes de água a cada duas horas dentro da janela de hidratação. As notificações usam Web Push e um servidor gratuito no Cloudflare Workers, descrito em [`push/README.md`](push/README.md). Sem esse servidor configurado na build, a seção não aparece.
+
+## Atualizações e armazenamento
+
+O diário fica no IndexedDB. Dados de versões anteriores, gravados no `localStorage`, são migrados automaticamente na primeira abertura. Quando uma nova versão é publicada, o app procura atualizações ao voltar ao primeiro plano e mostra o aviso **Nova versão do GRAMA disponível**. Tocar em **Atualizar** ativa a versão nova e recarrega o app.
 
 ## Design system
 
