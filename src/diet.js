@@ -64,6 +64,25 @@ async function readDietRecord(key) {
 export const readDiet = () => readDietRecord('current');
 export const readDietMenu = () => readDietRecord('meal-options');
 
+export async function restoreDiet(plan) {
+  const database = await openDietDatabase();
+  const saved = plan ? { ...plan, revision: crypto.randomUUID(), updatedAt: Date.now() } : null;
+  try {
+    await new Promise((resolve, reject) => {
+      const transaction = database.transaction('plans', 'readwrite');
+      const plans = transaction.objectStore('plans');
+      if (saved) plans.put(saved, 'current');
+      else plans.delete('current');
+      if (saved?.menu?.length) plans.put(saved.menu, 'meal-options');
+      else plans.delete('meal-options');
+      transaction.oncomplete = () => resolve();
+      transaction.onabort = () => reject(transaction.error);
+    });
+  } finally {
+    database.close();
+  }
+}
+
 export async function writeDiet(draft, expectedRevision) {
   const database = await openDietDatabase();
   const saved = draft ? { ...draft, revision: crypto.randomUUID(), updatedAt: Date.now() } : null;

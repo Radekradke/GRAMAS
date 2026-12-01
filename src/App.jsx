@@ -1,5 +1,5 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Activity as ActivityIcon, CalendarDays, CircleHelp, Moon, Settings, Sun, WifiOff, X } from 'lucide-react';
+import { Activity as ActivityIcon, CalendarDays, CircleHelp, Download, Moon, Settings, Sun, Upload, WifiOff, X } from 'lucide-react';
 import { defaults, emptyDay, readState, toKey } from './data.js';
 import { FoodIcon, Mark } from './Icons.jsx';
 import { Diary, History } from './Diary.jsx';
@@ -8,7 +8,8 @@ import { RecipeForm, Recipes, UseRecipe } from './Editor.jsx';
 import Registration from './Registration.jsx';
 import DietPage from './Diet.jsx';
 import { DietChoices, PlannedMealForm } from './DietMenu.jsx';
-import { readDietMenu } from './diet.js';
+import { readDiet, readDietMenu, restoreDiet } from './diet.js';
+import { backupFileName, backupSummary, createBackup, parseBackup } from './backup.js';
 import { clockMinute, hydrationDefaults, timeToMinute, updateHydration } from './hydration.js';
 import { Scale } from './Tools.jsx';
 
@@ -21,6 +22,115 @@ const sections = [
   { id: 'scale', label: 'Grama Scale', mobile: 'Balança', art: 'scale' },
 ];
 const mobileSections = ['diary', 'activity', 'vision', 'history', 'recipes', 'scale'].map((id) => sections.find((section) => section.id === id));
+const backupDate = new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+let persistenceRequested = false;
+
+function requestPersistence() {
+  if (persistenceRequested || !navigator.storage?.persist) return;
+  persistenceRequested = true;
+  navigator.storage.persisted().then((done) => done || navigator.storage.persist()).catch(() => {});
+}
+
+function readLastBackup() {
+  try {
+    const value = Number(localStorage.getItem('grama-last-backup'));
+    return value ? new Date(value) : null;
+  } catch {
+    return null;
+  }
+}
+
+async function deliverBackup(text, name) {
+  const file = new File([text], name, { type: 'application/json' });
+  if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) {
+    try {
+      await navigator.share({ files: [file], title: 'Backup do GRAMA' });
+      return true;
+    } catch (cause) {
+      if (cause?.name === 'AbortError') return false;
+    }
+  }
+  const url = URL.createObjectURL(file);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = name;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+  return true;
+}
+
+function DataBackup({ onExport, onRestore }) {
+  const [busy, setBusy] = useState('');
+  const [message, setMessage] = useState('');
+  const [pending, setPending] = useState(null);
+  const [lastBackup, setLastBackup] = useState(readLastBackup);
+  const [persisted, setPersisted] = useState(null);
+  const fileInput = useRef(null);
+
+  useEffect(() => {
+    navigator.storage?.persisted?.().then(setPersisted).catch(() => {});
+  }, []);
+
+  async function exportData() {
+    setBusy('export');
+    setMessage('');
+    try {
+      if (await onExport()) setLastBackup(readLastBackup());
+    } catch {
+      setMessage('Não consegui gerar o backup. Tente novamente.');
+    } finally {
+      setBusy('');
+    }
+  }
+
+  async function chooseFile(event) {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    setMessage('');
+    setPending(null);
+    try {
+      setPending(parseBackup(await file.text()));
+    } catch (cause) {
+      setMessage(cause?.message === 'backup-newer' ? 'Este backup foi criado por uma versão mais nova do GRAMA. Atualize o app e tente de novo.' :
+        'Este arquivo não é um backup válido do GRAMA.');
+    }
+  }
+
+  async function confirmRestore() {
+    setBusy('restore');
+    setMessage('');
+    try {
+      await onRestore(pending);
+    } catch {
+      setMessage('Não consegui restaurar o backup. Verifique o espaço disponível e tente novamente.');
+      setBusy('');
+    }
+  }
+
+  const summary = pending && backupSummary(pending.state);
+  return <section className="data-backup" aria-labelledby="data-backup-title">
+    <h3 id="data-backup-title">Seus dados</h3>
+    <p className="small muted">Seus registros ficam só neste dispositivo. Salve um backup para trocar de aparelho ou não perder o diário. {lastBackup ? `Último backup: ${backupDate.format(lastBackup)}.` : 'Nenhum backup salvo ainda.'}</p>
+    {persisted === false && <p className="small muted">Instale o GRAMA na Tela de Início para que o navegador preserve seus registros.</p>}
+    {!pending && <div className="actions wrap">
+      <button type="button" className="button secondary" disabled={!!busy} onClick={() => fileInput.current.click()}><Upload size={17}/> Restaurar backup</button>
+      <button type="button" className="button primary" disabled={!!busy} onClick={exportData}><Download size={17}/> {busy === 'export' ? 'Gerando…' : 'Exportar backup'}</button>
+    </div>}
+    <input ref={fileInput} type="file" accept=".json,application/json" hidden onChange={chooseFile}/>
+    {pending && <div className="feedback backup-confirm" role="alert">
+      <p>Substituir os registros deste dispositivo pelo backup{pending.exportedAt ? ` de ${backupDate.format(pending.exportedAt)}` : ''}? Ele tem {summary.days} {summary.days === 1 ? 'dia registrado' : 'dias registrados'}{pending.diet ? ', ' : ' e '}{summary.recipes} {summary.recipes === 1 ? 'receita' : 'receitas'}{pending.diet ? ' e a sua dieta' : ''}. Os dados atuais serão apagados.</p>
+      <div className="actions wrap">
+        <button type="button" className="button secondary" disabled={!!busy} onClick={() => setPending(null)}>Cancelar</button>
+        <button type="button" className="button primary" disabled={!!busy} onClick={confirmRestore}>{busy === 'restore' ? 'Restaurando…' : 'Substituir dados'}</button>
+      </div>
+    </div>}
+    {message && <p className="feedback" role="alert">{message}</p>}
+  </section>;
+}
+
 const titles = { diary: 'Meu diário', history: 'Histórico alimentar', recipes: 'Minhas receitas', scale: 'Ferramentas', activity: 'Minha atividade', diet: 'Minha dieta' };
 
 function recentFoods(days) {
@@ -139,7 +249,7 @@ function Help() {
     {!installed && <section><h3>Instalar no iPhone</h3><p>Abra o GRAMA no Safari, toque em Compartilhar e escolha Adicionar à Tela de Início. Se aparecer a opção Abrir como App Web, mantenha-a ativada e confirme em Adicionar.</p></section>}
     <section><h3>Seu primeiro registro</h3><p>Escolha uma refeição e busque o alimento ou use uma foto. Digite os gramas ou leia o visor da balança. Confira os dados antes de confirmar.</p></section>
     <section><h3>Usar sem internet</h3><p>Abra o app com internet uma vez para preparar o diário, o catálogo e as receitas. Para usar a análise de fotos offline, conclua uma análise com internet primeiro.</p></section>
-    <section><h3>Onde ficam seus registros</h3><p>Seus dados ficam no dispositivo, no contexto em que você usa o app. Limpar os dados do site ou remover a instalação pode apagar os registros.</p></section>
+    <section><h3>Onde ficam seus registros</h3><p>Seus dados ficam no dispositivo, no contexto em que você usa o app. Limpar os dados do site ou remover a instalação pode apagar os registros. Em Configurações, use Exportar backup para guardar uma cópia e Restaurar backup para levá-la a outro aparelho.</p></section>
   </div>;
 }
 
@@ -227,11 +337,35 @@ export default function App() {
     try {
       localStorage.setItem('grama-v1', JSON.stringify(updated));
       setStorageError(false);
+      requestPersistence();
     } catch {
       setStorageError(true);
     }
     stateRef.current = updated;
     setState(updated);
+  }
+
+  async function exportBackup() {
+    const text = createBackup({ state: readState(), diet: await readDiet(), theme });
+    const delivered = await deliverBackup(text, backupFileName());
+    if (delivered) {
+      try { localStorage.setItem('grama-last-backup', String(Date.now())); } catch {}
+      requestPersistence();
+    }
+    return delivered;
+  }
+
+  async function restoreBackup(backup) {
+    localStorage.setItem('grama-v1', JSON.stringify(backup.state));
+    await restoreDiet(backup.diet);
+    stateRef.current = backup.state;
+    setState(backup.state);
+    setStorageError(false);
+    setDietMenu(backup.diet?.menu || []);
+    setTheme(backup.theme);
+    requestPersistence();
+    close();
+    notify('Backup restaurado.');
   }
 
   function updateDay(key, update) {
@@ -386,6 +520,7 @@ export default function App() {
       }} onDelete={() => { commit((current) => ({ ...current, recipes: current.recipes.filter((item) => item.id !== modal.recipe.id) })); close(); notify('Receita excluída.'); }}/>}
       {modal.type === 'useRecipe' && <UseRecipe recipe={modal.recipe} onSave={saveRecipeToDay}/>}
       {modal.type === 'settings' && <SettingsForm goal={state.goal} hydrationOpen={modal.hydrationOpen} theme={theme} toggleTheme={toggleTheme} onHelp={() => showModal({ type: 'help' })} onSave={(goal) => { commit((current) => ({ ...current, goal })); close(); notify('Preferências salvas.'); }}/>}
+      {modal.type === 'settings' && <DataBackup onExport={exportBackup} onRestore={restoreBackup}/>}
       {modal.type === 'help' && <Help/>}
       {modal.type === 'plannedMeal' && <PlannedMealForm option={modal.option} date={modal.date}
         onSave={(items) => saveEntriesToDay(items, 'Alimentos da dieta registrados.')}/>}
