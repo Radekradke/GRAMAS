@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Atividade · GRAMA</title>
+<link rel="icon" href="/brand.svg" type="image/svg+xml">
+<style>
+:root{background:#f7f4ec;color:#10251a;font:16px/1.55 ui-sans-serif,system-ui,sans-serif}
+body{max-width:66rem;margin:auto;padding:1.55rem 1rem 3rem}a{color:#1c412c;text-underline-offset:.17em}
+h1,h2{font-family:Georgia,serif;line-height:1.08;letter-spacing:-.035em}
+h1{font-size:clamp(2.45rem,7vw,4.5rem);margin:1.4rem 0 .5rem}h2{font-size:1.8rem;margin:2rem 0 .65rem}
+header{border-bottom:1px solid #d6d0c1;padding-bottom:1rem}p{max-width:65ch}
+.gallery{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem}
+figure{margin:0}figcaption{margin-top:.5rem;color:#405144;font-size:.91rem}
+img{display:block;width:100%;height:auto;border-radius:.9rem;border:1px solid #d6d0c1}
+ul{padding-left:1.25rem}li{margin:.55rem 0}
+@media(max-width:620px){.gallery{grid-template-columns:repeat(2,minmax(0,1fr));gap:.85rem}}
+</style>
+</head>
+<body>
+<header>
+<a href="/">Abrir GRAMA</a> · <a href="/evidencias/index.html">Auditoria do app</a>
+<h1>Atividade</h1>
+<p>O fluxo abre pelo menu inferior no iPhone. As capturas mostram a escolha do treino, a estimativa antes de salvar e um saldo com dados simulados.</p>
+</header>
+<main>
+<section><h2>Do treino ao saldo</h2>
+<div class="gallery">
+<figure><a href="atividade-cards.webp"><img src="atividade-cards.webp" width="390" height="844" alt="Aba Atividade com quatro cartões ilustrados"></a><figcaption>1. Escolha Spinning, Musculação, Corrida ou Jump.</figcaption></figure>
+<figure><a href="atividade-estimativa.webp"><img src="atividade-estimativa.webp" width="390" height="844" alt="Spinning com duração, peso, intensidade e estimativa de 184 kcal ativas"></a><figcaption>2. Informe os minutos e o peso e selecione a intensidade. A estimativa atualiza antes de salvar.</figcaption></figure>
+<figure><a href="atividade-saldo.webp"><img src="atividade-saldo.webp" width="390" height="844" alt="Diário com meta alimentar e saldo diário estimado exibidos separadamente"></a><figcaption>3. Confira os treinos e o saldo no diário. O saldo requer o consumo registrado e o gasto diário de referência.</figcaption></figure>
+</div></section>
+<section><h2>Verificação</h2>
+<ul>
+<li>Quatro modalidades, estimativa por intensidade, edição, remoção com opção de desfazer, histórico, saldo e uso offline exercitados em Chromium e WebKit no viewport de iPhone.</li>
+<li>O formulário e a aba passaram na verificação automatizada com axe. O layout também foi verificado em largura de 320 px e em desktop, com tema escuro.</li>
+<li>Os coeficientes vêm de referências MET para adultos. Jump usa aproximações de trampolim recreativo e aeróbica. <a href="https://pacompendium.com/">Adult Compendium of Physical Activities</a></li>
+</ul></section>
+</main>
+</body>
+</html>

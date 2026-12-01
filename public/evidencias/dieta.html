@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Minha dieta · GRAMA</title>
+<link rel="icon" href="/brand.svg" type="image/svg+xml">
+<style>
+:root{background:#f7f4ec;color:#10251a;font:16px/1.55 ui-sans-serif,system-ui,sans-serif}
+body{max-width:66rem;margin:auto;padding:1.55rem 1rem 3rem}a{color:#1c412c;text-underline-offset:.17em}
+h1,h2{font-family:Georgia,serif;line-height:1.08;letter-spacing:-.035em}
+h1{font-size:clamp(2.45rem,7vw,4.5rem);margin:1.4rem 0 .5rem}h2{font-size:1.8rem;margin:2rem 0 .65rem}
+header{border-bottom:1px solid #d6d0c1;padding-bottom:1rem}p{max-width:65ch}
+.gallery{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem}
+figure{margin:0}figcaption{margin-top:.5rem;color:#405144;font-size:.91rem}
+img{display:block;width:100%;height:auto;border-radius:.9rem;border:1px solid #d6d0c1}
+ul{padding-left:1.25rem}li{margin:.55rem 0}
+@media(max-width:620px){.gallery{grid-template-columns:repeat(2,minmax(0,1fr));gap:.85rem}}
+</style>
+</head>
+<body>
+<header>
+<a href="/">Abrir GRAMA</a> · <a href="/evidencias/index.html">Auditoria do app</a>
+<h1>Minha dieta</h1>
+<p>O plano do Wediet pode ficar junto do Diário como texto, link ou arquivos. As capturas mostram um plano fictício usado para verificar a interface.</p>
+</header>
+<main>
+<section><h2>Da importação à leitura</h2>
+<div class="gallery">
+<figure><a href="dieta-inicio.webp"><img src="dieta-inicio.webp" width="390" height="844" alt="Tela Minha dieta antes de anexar um plano do Wediet"></a><figcaption>1. Abra Minha dieta no Diário e toque em Anexar do Wediet.</figcaption></figure>
+<figure><a href="dieta-editor.webp"><img src="dieta-editor.webp" width="390" height="844" alt="Formulário com campos do plano, botão de colar e botão de anexar arquivos"></a><figcaption>2. Cole o texto ou link. Você também pode selecionar um PDF ou capturas de tela.</figcaption></figure>
+<figure><a href="dieta-pdf.webp"><img src="dieta-pdf.webp" width="390" height="844" alt="Segunda página de um PDF aberta no leitor do GRAMA"></a><figcaption>3. Navegue pelas páginas do PDF dentro do GRAMA, mesmo offline.</figcaption></figure>
+</div></section>
+<section><h2>Compatibilidade</h2>
+<ul>
+<li>Importação, prévia, persistência, alteração e remoção verificadas em Chromium e WebKit no viewport de iPhone. A verificação automatizada com axe passou no formulário.</li>
+<li>Texto e arquivos ficam neste dispositivo. Um link salvo abre a fonte original e precisa de internet.</li>
+<li>O fluxo usa colagem ou seleção de arquivo. O compartilhamento de entrada para aplicativos web continua em aberto no WebKit. <a href="https://bugs.webkit.org/show_bug.cgi?id=194593">Implementação no WebKit</a></li>
+</ul></section>
+</main>
+</body>
+</html>

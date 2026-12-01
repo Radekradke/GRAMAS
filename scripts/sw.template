@@ -1,0 +1,53 @@
+const SHELL = 'grama-shell-__VERSION__';
+const MODELS = 'grama-models-v2';
+const ASSETS = __SHELL__;
+const visionAssets = new Set([
+  '/vision/efficientnet.tflite',
+  '/vision/litert_wasm_compat_internal.js',
+  '/vision/litert_wasm_compat_internal.wasm',
+  '/vision/scale/worker.min.js',
+  '/vision/scale/tesseract-core-lstm.wasm.js',
+  '/vision/scale/eng.traineddata.gz',
+  '/vision/scale/por.traineddata.gz',
+]);
+
+self.addEventListener('install', (event) => {
+  event.waitUntil(caches.open(SHELL).then((cache) => cache.addAll(ASSETS)));
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil((async () => {
+    for (const key of await caches.keys()) {
+      const unusedShell = key.startsWith('grama-shell-') && key !== SHELL;
+      const unusedModel = key.startsWith('grama-models-') && key !== MODELS;
+      if (unusedShell || unusedModel) await caches.delete(key);
+    }
+    await self.clients.claim();
+  })());
+});
+
+self.addEventListener('fetch', (event) => {
+  const { request } = event;
+  const url = new URL(request.url);
+  if (request.method !== 'GET' || url.origin !== location.origin) return;
+
+  if (request.mode === 'navigate' && (url.pathname === '/' || url.pathname === '/index.html')) {
+    event.respondWith(caches.open(SHELL).then((cache) => cache.match('/index.html')).then((response) => response || fetch(request)));
+    return;
+  }
+  if (ASSETS.includes(url.pathname)) {
+    event.respondWith(caches.open(SHELL).then((cache) => cache.match(url.pathname)).then((response) => response || fetch(request)));
+    return;
+  }
+  if (visionAssets.has(url.pathname)) {
+    const work = (async () => {
+      const cache = await caches.open(MODELS);
+      const stored = await cache.match(request);
+      if (stored) return { response: stored };
+      const response = await fetch(request);
+      return { response, stored: response.ok ? cache.put(request, response.clone()).catch(() => {}) : undefined };
+    })();
+    event.respondWith(work.then((result) => result.response));
+    event.waitUntil(work.then((result) => result.stored).catch(() => {}));
+  }
+});

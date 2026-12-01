@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Auditoria visual · GRAMA</title>
+<link rel="icon" href="/brand.svg" type="image/svg+xml">
+<style>
+:root{color-scheme:light;background:#f7f4ec;color:#10251a;font:16px/1.55 ui-sans-serif,system-ui,sans-serif}
+body{max-width:75rem;margin:auto;padding:1.5rem 1.15rem 3rem}h1,h2{font-family:Georgia,serif;line-height:1.1;letter-spacing:-.03em}
+h1{font-size:clamp(2.6rem,7vw,4.3rem);margin:1.75rem 0 .4rem}h2{font-size:2rem;margin:1.6rem 0 .65rem}
+h3{font-size:1.1rem;margin:.4rem 0}p{max-width:67ch}header{border-bottom:1px solid #d6d0c1;padding-bottom:1.1rem}
+a{color:#1c412c;text-underline-offset:.18em}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}
+.phones{grid-template-columns:repeat(4,minmax(0,1fr))}figure{margin:0}figcaption{margin:.4rem 0;color:#445446;font-size:.89rem}
+img{max-width:100%;display:block;width:100%;height:auto;border:1px solid #d6d0c1;border-radius:.8rem;background:#faf7f0}
+ul{padding-left:1.25rem}li{margin:.25rem 0}footer{border-top:1px solid #d6d0c1;margin-top:1.5rem;padding-top:.9rem}
+@media(max-width:700px){.phones{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:460px){.wide{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header><a href="/">Abrir GRAMA</a><h1>Auditoria visual do GRAMA</h1><p>Versão PWA com prioridade para iPhone. As capturas documentam o app e identificam estados verificados com registros de teste.</p></header>
+<main>
+<p><a href="/evidencias/registro.html">Ver a atualização do registro de alimentos</a> · <a href="/evidencias/atividade.html">Ver a aba Atividade</a> · <a href="/evidencias/dieta.html">Ver Minha dieta</a> · <a href="/evidencias/dieta-e-agua.html">Ver opções da dieta e hidratação</a></p>
+<section><h2>Diário em três tamanhos</h2>
+<div class="grid phones">
+<figure><a href="iphone-claro.webp"><img src="iphone-claro.webp" width="390" height="844" alt="Diário do GRAMA no iPhone em tema claro"></a><figcaption>iPhone · tema claro</figcaption></figure>
+<figure><a href="iphone-escuro.webp"><img src="iphone-escuro.webp" width="390" height="844" alt="Diário do GRAMA no iPhone em tema escuro"></a><figcaption>iPhone · tema escuro</figcaption></figure>
+<figure><a href="tablet-claro.webp"><img src="tablet-claro.webp" width="640" height="853" alt="Diário do GRAMA em tablet em tema claro"></a><figcaption>Tablet · tema claro</figcaption></figure>
+<figure><a href="tablet-escuro.webp"><img src="tablet-escuro.webp" width="640" height="853" alt="Diário do GRAMA em tablet em tema escuro"></a><figcaption>Tablet · tema escuro</figcaption></figure>
+</div>
+<div class="grid wide">
+<figure><a href="desktop-claro.webp"><img src="desktop-claro.webp" width="1080" height="720" alt="Diário em duas colunas no desktop em tema claro"></a><figcaption>Desktop · tema claro</figcaption></figure>
+<figure><a href="desktop-escuro.webp"><img src="desktop-escuro.webp" width="1080" height="720" alt="Diário em duas colunas no desktop em tema escuro"></a><figcaption>Desktop · tema escuro</figcaption></figure>
+</div></section>
+<section><h2>Estados testados</h2>
+<div class="grid phones">
+<figure><a href="historico-vazio.webp"><img loading="lazy" src="historico-vazio.webp" width="390" height="844" alt="Estado do histórico antes de adicionar um registro"></a><figcaption>Histórico sem registros</figcaption></figure>
+<figure><a href="historico.webp"><img loading="lazy" src="historico.webp" width="390" height="844" alt="Histórico após registrar uma refeição de teste"></a><figcaption>Registros e gráfico semanal</figcaption></figure>
+<figure><a href="carregamento.webp"><img loading="lazy" src="carregamento.webp" width="390" height="844" alt="Grama Vision durante o carregamento do modelo local"></a><figcaption>Carregamento do modelo</figcaption></figure>
+<figure><a href="erro.webp"><img loading="lazy" src="erro.webp" width="390" height="844" alt="Grama Vision após receber um arquivo de imagem inválido"></a><figcaption>Imagem inválida com opção de busca manual</figcaption></figure>
+</div></section>
+<section><h2>Receitas, pesagem e preferências</h2>
+<div class="grid phones">
+<figure><a href="receitas.webp"><img loading="lazy" src="receitas.webp" width="390" height="844" alt="Tela Receitas antes de adicionar a primeira receita"></a><figcaption>Receitas</figcaption></figure>
+<figure><a href="balanca.webp"><img loading="lazy" src="balanca.webp" width="390" height="844" alt="Tela Grama Scale com entrada de peso e tara"></a><figcaption>Grama Scale</figcaption></figure>
+<figure><a href="configuracoes.webp"><img loading="lazy" src="configuracoes.webp" width="390" height="844" alt="Configurações de aparência e metas do diário"></a><figcaption>Configurações</figcaption></figure>
+</div></section>
+<section><h2>Decisões de interface</h2><ul>
+<li>A versão móvel mantém captura na barra inferior, diário em uma coluna, resumo verde e botões principais de 44 px de altura ou mais. No desktop, a navegação passa para a lateral e Vision e hidratação ocupam a segunda coluna.</li>
+<li>Fraunces dá hierarquia a títulos e totais. DM Sans mantém datas, controles e valores legíveis. As duas famílias são servidas localmente. Fundo papel, seleção em verde suave e gravura vetorial foram usados nos mesmos componentes nos dois temas.</li>
+<li>A capa de fotografia foi produzida para o módulo Vision. Calendário, resumo, registro e barra de navegação são componentes de interface. O diário começa vazio e usa a data do dispositivo.</li>
+<li>O rótulo da data usa o calendário real e o atalho de configurações ocupa o espaço do perfil no conceito. O título móvel mantém a quebra editorial. A imagem da capa e o desenho da espiga foram produzidos como arquivos independentes.</li>
+</ul></section>
+<section><h2>Verificação</h2><ul>
+<li>Playwright em Chromium e WebKit, com dimensões de 390 × 844 para o iPhone. Chromium também verificado em 768 × 1024 para tablet e 1536 × 1024 para desktop. Os layouts foram comparados com os conceitos de celular e desktop em composição, texto, hierarquia, tipografia, paleta, espaçamento e posição da fotografia.</li>
+<li>Axe nos dois temas do diário móvel, com os conjuntos de regras WCAG A e AA até 2.2. Os rótulos de datas e refeições foram ajustados após a primeira execução. Também verifiquei navegação por teclado, foco ao fechar o diálogo e largura de 320 px em Chromium. O resultado automatizado não substitui uma avaliação completa com VoiceOver e hardware iOS.</li>
+<li>Fluxos exercitados: registrar e corrigir alimentos, remover e desfazer, reutilizar recentes, registrar água, criar e registrar receitas, calcular a tara e transferir a porção, analisar uma foto local, recuperar-se de imagem inválida e recarregar e editar o diário offline. A análise de fotos também foi exercitada com e sem conexão.</li>
+<li>JavaScript inicial com cerca de 84 kB comprimidos em gzip. O modelo quantizado e o runtime de análise são carregados sob demanda em um worker dedicado. Não houve medição em iPhone físico.</li>
+</ul></section>
+</main>
+<footer><p><a href="/wordmark.svg" download>Marca vetorial escura</a> · <a href="/wordmark-claro.svg" download>Marca vetorial clara</a> · <a href="/brand.svg" download>Símbolo vetorial</a> · <a href="/licencas/LEIA-ME.txt">Créditos e licenças</a></p></footer>
+</body>
+</html>

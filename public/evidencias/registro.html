@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Registro de alimentos · GRAMA</title>
+<link rel="icon" href="/brand.svg" type="image/svg+xml">
+<style>
+:root{background:#f7f4ec;color:#10251a;font:16px/1.55 ui-sans-serif,system-ui,sans-serif}
+body{max-width:70rem;margin:auto;padding:1.55rem 1rem 3rem}
+a{color:#1c412c;text-underline-offset:.17em}
+h1,h2{font-family:Georgia,serif;line-height:1.08;letter-spacing:-.035em}
+h1{font-size:clamp(2.45rem,7vw,4.5rem);margin:1.4rem 0 .5rem}h2{font-size:1.8rem;margin:2rem 0 .65rem}
+header{border-bottom:1px solid #d6d0c1;padding-bottom:1rem}
+p{max-width:65ch}.gallery{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1rem}
+figure{margin:0}figcaption{margin-top:.5rem;color:#405144;font-size:.91rem}
+img{display:block;width:100%;height:auto;border-radius:.9rem;border:1px solid #d6d0c1}
+ul{padding-left:1.25rem}li{margin:.55rem 0}
+@media(max-width:760px){.gallery{grid-template-columns:repeat(2,minmax(0,1fr));gap:.85rem}}
+</style>
+</head>
+<body>
+<header>
+<a href="/">Abrir GRAMA</a> · <a href="/evidencias/index.html">Auditoria do app</a>
+<h1>Registro de alimentos</h1>
+<p>Fluxo no iPhone para escolher a refeição, encontrar o alimento e conferir os gramas antes de salvar. As capturas abaixo usam registros e imagens de teste.</p>
+</header>
+<main>
+<section>
+<h2>Do alimento à porção</h2>
+<div class="gallery">
+<figure><a href="registro-busca.webp"><img src="registro-busca.webp" width="390" height="844" alt="Registro com o catálogo e as opções Buscar e Por foto"></a><figcaption>1. Escolha entre busca e foto no mesmo registro.</figcaption></figure>
+<figure><a href="registro-foto.webp"><img src="registro-foto.webp" width="390" height="844" alt="Captura com os botões Abrir câmera e Escolher foto"></a><figcaption>2. Use a câmera ou a galeria. A refeição permanece selecionada ao trocar de método.</figcaption></figure>
+<figure><a href="registro-porcao.webp"><img src="registro-porcao.webp" width="390" height="844" alt="Porção de banana com 125,5 gramas e resumo nutricional"></a><figcaption>3. Digite o peso ou selecione uma porção rápida. O resumo reflete a quantidade.</figcaption></figure>
+<figure><a href="registro-leitura.webp"><img src="registro-leitura.webp" width="390" height="844" alt="Sugestão de 125,5 gramas lida do visor com o botão Usar 125,5 g"></a><figcaption>4. Se usar a foto do visor, confirme a leitura antes de preencher os gramas.</figcaption></figure>
+</div>
+</section>
+<section>
+<h2>O que foi verificado</h2>
+<ul>
+<li>Chromium e WebKit com viewport de iPhone a 390 × 844. Chromium também em 320 × 568 e em desktop a 1440 × 900, com tema escuro.</li>
+<li>Busca com e sem acento, gramas com vírgula, repetição de porção recente, troca de método, restauração da foto ao voltar, alimento manual e inclusão de vários itens na mesma refeição.</li>
+<li>Foto de alimento analisada localmente. Uma leitura de visor em quilogramas foi recusada. A leitura em gramas foi exercitada com imagens de exemplo, online e offline.</li>
+<li>Receitas, tara e histórico exercitados depois da mudança. A verificação automatizada com axe nos formulários de busca e porção passou. A câmera, o visor físico e o VoiceOver ainda precisam de verificação em um iPhone.</li>
+</ul>
+</section>
+</main>
+</body>
+</html>
