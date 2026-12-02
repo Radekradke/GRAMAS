@@ -73,25 +73,32 @@ export function Garden({ days, goal, today, openDay }) {
 
 const percent = new Intl.NumberFormat('pt-BR', { style: 'percent', maximumFractionDigits: 0 });
 
+const splitParts = [['protein', 'Proteína'], ['carbs', 'Carboidrato'], ['fat', 'Gordura']];
+
+// Share of energy from each macronutrient, as one stacked bar with its legend.
 export function MacroSplit({ values }) {
   const split = macroSplit(values);
   if (!split) return null;
-  return <p className="macro-split">Distribuição da energia: {percent.format(split.protein)} proteína · {percent.format(split.carbs)} carboidratos · {percent.format(split.fat)} gorduras</p>;
+  return <figure className="macro-split">
+    <figcaption>De onde vem a energia</figcaption>
+    <div className="macro-split-bar" aria-hidden="true">{splitParts.map(([key]) => <i key={key} className={key} style={{ flexGrow: split[key] }}/>)}</div>
+    <ul>{splitParts.map(([key, label]) => <li key={key}><i className={key}/>{label}<strong>{percent.format(split[key])}</strong></li>)}</ul>
+  </figure>;
 }
 
 export function WeeklyAverages({ days, goal, today }) {
   const averages = weeklyAverages(days, today);
   if (!averages) return null;
   const items = [
-    { label: 'Energia', value: `${integer.format(averages.kcal)} kcal`, target: goal.kcal && `${integer.format(averages.kcal / goal.kcal * 100)}% da referência` },
-    { label: 'Proteínas', value: `${number.format(averages.protein)} g`, target: goal.protein && `${integer.format(averages.protein / goal.protein * 100)}% da meta` },
-    { label: 'Carboidratos', value: `${number.format(averages.carbs)} g` },
-    { label: 'Gorduras', value: `${number.format(averages.fat)} g` },
+    { label: 'Energia', value: integer.format(averages.kcal), unit: 'kcal', target: goal.kcal && `${integer.format(averages.kcal / goal.kcal * 100)}% da referência` },
+    { label: 'Proteínas', value: number.format(averages.protein), unit: 'g', target: goal.protein && `${integer.format(averages.protein / goal.protein * 100)}% da meta` },
+    { label: 'Carboidratos', value: number.format(averages.carbs), unit: 'g' },
+    { label: 'Gorduras', value: number.format(averages.fat), unit: 'g' },
   ];
   return <section className="panel weekly-averages" aria-labelledby="averages-title">
     <h2 id="averages-title">Média dos últimos 7 dias</h2>
     <p className="small muted">Considera {averages.days} {averages.days === 1 ? 'dia com registro' : 'dias com registro'}. Dias sem alimentos ficam de fora.</p>
-    <dl>{items.map((item) => <div key={item.label}><dt>{item.label}</dt><dd>{item.value}{item.target && <small>{item.target}</small>}</dd></div>)}</dl>
+    <dl>{items.map((item) => <div key={item.label}><dt>{item.label}</dt><dd>{item.value}<span className="unit"> {item.unit}</span>{item.target && <small>{item.target}</small>}</dd></div>)}</dl>
     <MacroSplit values={averages}/>
   </section>;
 }

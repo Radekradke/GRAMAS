@@ -1,9 +1,9 @@
 import React, { useRef } from 'react';
-import { BookOpen, CalendarDays, ChevronLeft, ChevronRight, Plus, Pencil, Trash2, RotateCcw } from 'lucide-react';
+import { BookOpen, CalendarDays, ChevronLeft, ChevronRight, Plus, Trash2, RotateCcw } from 'lucide-react';
 import { FoodIcon } from './Icons.jsx';
 import Water from './Hydration.jsx';
 import { DayScore, Garden, MacroSplit, WeeklyAverages } from './Progress.jsx';
-import { advance, clean, dayName, fromKey, integer, longDate, meals, number, nutrients, shortDate, toKey, totals } from './data.js';
+import { advance, clean, dayName, displayName, fromKey, integer, longDate, meals, number, nutrients, shortDate, toKey, totals } from './data.js';
 
 export function Calendar({ date, today, onDate }) {
   const current = fromKey(date);
@@ -40,11 +40,12 @@ export function Summary({ entries, goal, proteinGoal }) {
   const progress = Math.round(values.kcal / goal * 100);
   return <section className="summary" aria-labelledby="summary-title">
     <h2 id="summary-title">Resumo do dia</h2>
-    <div className="energy"><strong>{integer.format(values.kcal)} kcal</strong><span>/ {integer.format(goal)} kcal</span></div>
+    <div className="energy"><strong>{integer.format(values.kcal)}<span className="unit"> kcal</span></strong><span>de {integer.format(goal)} kcal</span></div>
     <progress aria-label="Progresso da meta de energia" value={Math.min(100, progress)} max={100}/>
-    <p className="percentage">{integer.format(progress)}% da referência diária</p>
+    <p className="percentage"><span>{integer.format(progress)}% da referência</span><span>{values.kcal <= goal ? `faltam ${integer.format(goal - values.kcal)} kcal` : `${integer.format(values.kcal - goal)} kcal acima`}</span></p>
     <dl className="macros">
-      {nutrients.map(({ key, label, tone }) => <div key={key}><dt><i className={tone}/>{label}</dt><dd>{number.format(values[key])} g{key === 'protein' && proteinGoal ? <small className="macro-goal">meta {integer.format(proteinGoal)} g</small> : null}</dd></div>)}
+      {nutrients.map(({ key, label, tone }) => <div key={key}><dt><i className={tone}/>{label}</dt><dd>{number.format(values[key])}<span className="unit"> g</span>
+        {key === 'protein' && proteinGoal ? <span className="macro-goal"><span className="macro-goal-bar" aria-hidden="true"><i style={{ width: `${Math.min(100, values.protein / proteinGoal * 100)}%` }}/></span>meta {integer.format(proteinGoal)} g</span> : null}</dd></div>)}
     </dl>
     <MacroSplit values={values}/>
     {entries.some((entry) => entry.nutritionMissing?.length) && <p className="summary-note">Totais parciais. Há alimentos sem todos os dados nutricionais.</p>}
@@ -58,19 +59,28 @@ function MealList({ entries, onAdd, onEdit, onRemove, simple }) {
       return <article className="meal panel" key={meal.id}>
         <button className="meal-main" onClick={() => onAdd(meal.id)} aria-describedby={items.length ? `add-${meal.id}` : undefined}>
           <span className="meal-icon"><FoodIcon name={meal.icon} size={28}/></span>
-          <span><strong>{meal.name}</strong><small>{items.length ? `${items.length} ${items.length === 1 ? 'alimento' : 'alimentos'}${simple ? '' : ` · ${integer.format(totals(items).kcal)} kcal`}` : 'Adicionar alimentos'}</small></span>
+          <span><strong>{meal.name}</strong><small>{items.length ? `${items.length} ${items.length === 1 ? 'alimento' : 'alimentos'}` : 'Adicionar alimentos'}</small></span>
+          {items.length > 0 && !simple && <span className="meal-total">{integer.format(totals(items).kcal)}<small> kcal</small></span>}
           <Plus size={24} className="meal-plus"/>
           {items.length > 0 && <span className="sr-only" id={`add-${meal.id}`}>Adicionar alimentos</span>}
         </button>
-        {items.length > 0 && <ul>{items.map((entry) => <li key={entry.entryId}>
-          <button className="entry-title" onClick={() => onEdit(entry)}><span>{entry.name}<small>{number.format(entry.grams)} g{entry.nutritionMissing?.length ? ' · Nutrição incompleta' : ''}</small></span><Pencil size={16} aria-hidden="true"/></button>
-          <button className="icon-button remove" onClick={() => onRemove(entry)} aria-label={`Remover ${entry.name}`}><Trash2 size={17}/></button>
-        </li>)}</ul>}
+        {items.length > 0 && <ul>{items.map((entry) => {
+          const { title, detail } = displayName(entry.name);
+          return <li key={entry.entryId}>
+            <button className="entry-title" onClick={() => onEdit(entry)}>
+              <span className="entry-name"><span className="sr-only">Corrigir </span><strong>{title}</strong>{detail && <small>{detail}</small>}</span>
+              <span className="entry-amount"><strong>{number.format(entry.grams)} g</strong>{!simple && !entry.nutritionMissing?.includes('kcal') && <small>{integer.format(entry.kcal * entry.grams / 100)} kcal</small>}{entry.nutritionMissing?.length ? <small className="entry-warning">incompleto</small> : null}</span>
+            </button>
+            <button className="icon-button remove" onClick={() => onRemove(entry)} aria-label={`Remover ${entry.name}`}><Trash2 size={16}/></button>
+          </li>;
+        })}</ul>}
       </article>;
     })}</div>
   </section>;
 }
 
+// "Quarta, 2 de dezembro": fits one line next to the day total on a phone.
+const shortDay = (key) => capitalize(`${weekdayName.format(fromKey(key)).replace('-feira', '')}, ${dayMonth.format(fromKey(key))}`);
 const capitalize = (text) => text.charAt(0).toUpperCase() + text.slice(1);
 const relativeDay = { 0: 'Hoje', [-1]: 'Ontem', 1: 'Amanhã' };
 const weekdayName = new Intl.DateTimeFormat('pt-BR', { weekday: 'long' });
@@ -127,18 +137,29 @@ export function History({ simple, today, days, goal, openDay }) {
     const key = toKey(date);
     return { key, date, energy: totals(days[key]?.entries || []).kcal };
   });
-  const max = Math.max(goal.kcal, ...lastWeek.map((day) => day.energy));
+  // Headroom above the reference keeps its line inside the chart.
+  const max = Math.max(goal.kcal * 1.25, ...lastWeek.map((day) => day.energy));
   return <><header className="intro section-intro"><div><h1>Histórico</h1><p>Consulte seus registros e acompanhe sua evolução.</p></div></header>
     {recorded.length ? <>
       {simple ? <Garden days={days} goal={goal} today={today} openDay={openDay}/> : <>
-      <section className="panel chart" aria-labelledby="chart-title"><h2 id="chart-title">Consumo nos últimos sete dias</h2>
-        <div className="chart-bars">{lastWeek.map(({ key, date, energy }) => <button key={key} className="chart-bar" onClick={() => openDay(key)}>
-          <span className="chart-value">{integer.format(energy)}<span className="sr-only"> kcal</span></span><span className="bar-space" aria-hidden="true"><i style={{ '--bar': `${energy / max * 100}%` }}/></span><span><span aria-hidden="true">{clean(dayName.format(date))}</span><span className="sr-only">{longDate.format(date)}</span></span>
-        </button>)}</div>
+      <section className="panel chart" aria-labelledby="chart-title">
+        <header className="chart-head"><h2 id="chart-title">Energia na semana</h2><p className="chart-legend"><i aria-hidden="true"/>Referência {integer.format(goal.kcal)} kcal</p></header>
+        <div className="chart-bars" style={{ '--goal': `${goal.kcal / max * 100}%` }}>{lastWeek.map(({ key, date, energy }) => {
+          const ratio = goal.kcal ? energy / goal.kcal : 0;
+          const tone = !energy ? 'no-data' : ratio >= 0.85 && ratio <= 1.15 ? 'near' : ratio > 1.15 ? 'over' : 'under';
+          return <button key={key} className={`chart-bar ${tone}${key === today ? ' today' : ''}`} onClick={() => openDay(key)}>
+            <span className="chart-value">{energy ? integer.format(energy) : '–'}<span className="sr-only">{energy ? ' kcal' : 'sem registro'}</span></span>
+            <span className="bar-space" aria-hidden="true"><i style={{ '--bar': `${energy / max * 100}%` }}/></span>
+            <span className="chart-day"><span aria-hidden="true">{key === today ? 'hoje' : clean(dayName.format(date))}</span><span className="sr-only">{longDate.format(date)}</span></span>
+          </button>;
+        })}</div>
       </section>
       <WeeklyAverages days={days} goal={goal} today={today}/>
       </>}
-      <section className="record-list"><h2>Dias registrados</h2>{recorded.map(([key, day]) => <button key={key} className="record panel" onClick={() => openDay(key)}><span><strong>{capitalize(longDate.format(fromKey(key)))}</strong><small>{day.entries.length} {day.entries.length === 1 ? 'alimento' : 'alimentos'} · {day.water} {day.water === 1 ? 'copo' : 'copos'}{day.workouts?.length ? ` · ${day.workouts.length} ${day.workouts.length === 1 ? 'treino' : 'treinos'}` : ''}</small></span><span>{simple ? null : `${integer.format(totals(day.entries).kcal)} kcal`} <ChevronRight size={17}/></span></button>)}</section>
+      <section className="record-list"><h2>Dias registrados</h2>{recorded.map(([key, day]) => <button key={key} className="record panel" onClick={() => openDay(key)}>
+        <span className="record-main"><strong>{shortDay(key)}</strong><small>{day.entries.length} {day.entries.length === 1 ? 'alimento' : 'alimentos'} · {day.water} {day.water === 1 ? 'copo' : 'copos'}{day.workouts?.length ? ` · ${day.workouts.length} ${day.workouts.length === 1 ? 'treino' : 'treinos'}` : ''}</small>
+          {!simple && goal.kcal ? <span className="record-bar" aria-hidden="true"><i style={{ width: `${Math.min(100, totals(day.entries).kcal / goal.kcal * 100)}%` }}/></span> : null}</span>
+        <span className="record-value">{simple ? null : <>{integer.format(totals(day.entries).kcal)}<small> kcal</small></>}<ChevronRight size={17} aria-hidden="true"/></span></button>)}</section>
     </> : <div className="empty panel"><FoodIcon name="history" size={38}/><h2>Seu histórico começa aqui</h2><p>Os registros do diário aparecem aqui conforme você adiciona refeições, água ou treinos.</p><button className="button primary" onClick={() => openDay(today)}><RotateCcw size={17}/> Abrir diário de hoje</button></div>}
   </>;
 }

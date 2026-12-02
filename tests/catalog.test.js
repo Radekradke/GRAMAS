@@ -35,3 +35,10 @@ test('diary entries keep nutrition but not catalog metadata', () => {
   assert.equal(fields.measures, undefined);
   assert.equal(fields.rank, undefined);
 });
+
+test('diary lists show the food first and its details after', async () => {
+  const { displayName } = await import('../src/data.js');
+  assert.deepEqual(displayName('Frango, peito, sem pele, grelhado'), { title: 'Frango', detail: 'peito · sem pele · grelhado' });
+  assert.deepEqual(displayName('Ovo, de galinha, inteiro, cozido/10minutos'), { title: 'Ovo', detail: 'de galinha · inteiro · cozido por 10 min' });
+  assert.deepEqual(displayName('Cuscuz'), { title: 'Cuscuz', detail: '' });
+});

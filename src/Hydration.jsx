@@ -40,7 +40,7 @@ export default function Water({ day, goal, isToday, baseline, onChange, onSettin
         <div className="hydration-liquid" style={{ '--water-fill': `${progress}%` }}/><span/>
       </div>
       <div>
-        <strong className="hydration-total" aria-live="polite">{integer.format(hydration.ml)} mL</strong>
+        <strong className="hydration-total" aria-live="polite">{integer.format(hydration.ml)}<span className="unit"> mL</span></strong>
         <p>{value} de {goal.water} copos</p>
         <p className="small muted">Meta de {integer.format(goalMl)} mL</p>
       </div>

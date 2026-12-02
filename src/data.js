@@ -11,6 +11,15 @@ export function mealForTime(date = new Date()) {
   return minutes < 630 ? 'breakfast' : minutes < 900 ? 'lunch' : minutes < 1110 ? 'snack' : 'dinner';
 }
 
+// Catalog names list the food first and its details after commas ("Frango, peito, sem pele, grelhado").
+// In lists the food leads and the details become a quieter second line.
+export function displayName(name = '') {
+  const parts = name.split(',').map((part) => part.trim()).filter(Boolean)
+    .map((part) => part.replace(/\/(\d+)\s*minutos?/i, ' por $1 min').replace(/\s{2,}/g, ' '));
+  if (parts.length < 2) return { title: name.trim(), detail: '' };
+  return { title: parts[0], detail: parts.slice(1).join(' · ') };
+}
+
 export const nutrients = [
   { key: 'protein', label: 'Proteínas', short: 'Proteína', tone: 'protein' },
   { key: 'carbs', label: 'Carboidratos', short: 'Carboidrato', tone: 'carbs' },
