@@ -35,10 +35,10 @@ O diário fica no IndexedDB. Dados de versões anteriores, gravados no `localSto
 
 | Elemento | Uso |
 | --- | --- |
-| Paleta | Laranja metalizado (cobre polido). Escala `--copper-50` a `--copper-900`, de `#fff4ea` a `#3d1a06`. O brilho metálico (`--metal`) é um gradiente de `#d9782f` a `#8f3a0b` com reflexo no alto, usado em botões principais, seleção, botão Registrar e ícone do app. |
-| Cores no tema claro | Papel `#f8f3ed`, superfície `#fffaf4`, texto `#241509`, ação `#a8460f`, seleção `#fbe3cf`, perigo `#a3261f`, grama `#3f6b2a` |
-| Cores no tema escuro | Papel `#15100c`, superfície `#1f1813`, texto `#f7ede4`, ação `#f4a061`, seleção `#4a2a14`, grama `#a8d08a` |
-| Cores de apoio | Água em azul-petróleo e o gramado do modo Simples em verde, para não confundir com a ação principal. Texto e controles passam do contraste AA (4,5:1). |
+| Paleta | Girassol e grama. Pétala dourada (`--sun`, gradiente de `#ffe27a` a `#e6a600`) nas ações principais e no botão Registrar, sempre com texto no castanho do miolo `#2b1d0e`. Folha verde (`#2f5f1c`) para a marca, a seleção e o resumo do dia. |
+| Cores no tema claro | Papel `#f9f6ea`, superfície `#fffdf4`, texto `#1e2616`, marca `#2f5f1c`, seleção `#e3efc8`, perigo `#a3261f` |
+| Cores no tema escuro | Papel `#12160e`, superfície `#1b2115`, texto `#f4f1de`, marca `#b5dc7f`, seleção `#2e4220`, foco `#ffd23f` |
+| Cores de apoio | Água em azul-petróleo. Proteína em dourado, carboidrato em creme e gordura em verde-claro no resumo. Texto e controles passam do contraste AA (4,5:1). |
 | Tema | Segue o claro ou escuro do iPhone por padrão. Em Configurações dá para fixar Claro ou Escuro. |
 | Tipografia | Fraunces para títulos e números de destaque. DM Sans para controles, informações nutricionais e leitura. Fontes variáveis locais, com números tabulares onde disponíveis. |
 | Espaçamento | Escala de 4, 8, 12, 16, 20, 24 e 32 px. Controles principais com pelo menos 44 px de altura. |

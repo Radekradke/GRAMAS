@@ -398,7 +398,7 @@ export default function App({ initialState }) {
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
-    document.querySelector('meta[name="theme-color"]').content = theme === 'dark' ? '#15100c' : '#f8f3ed';
+    document.querySelector('meta[name="theme-color"]').content = theme === 'dark' ? '#12160e' : '#f9f6ea';
     try { localStorage.setItem('grama-theme', themePreference); } catch {}
   }, [theme, themePreference]);
 

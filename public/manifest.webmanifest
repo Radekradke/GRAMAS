@@ -6,8 +6,8 @@
   "scope": "/",
   "lang": "pt-BR",
   "display": "standalone",
-  "background_color": "#f8f3ed",
-  "theme_color": "#f8f3ed",
+  "background_color": "#f9f6ea",
+  "theme_color": "#f9f6ea",
   "icons": [
     {"src": "/brand.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any"},
     {"src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
