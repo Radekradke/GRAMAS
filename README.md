@@ -49,6 +49,8 @@ O catálogo reúne cerca de 2.300 alimentos: os 593 itens analisados da TACO (4�
 
 ## Atualizações e armazenamento
 
+Ao abrir, uma tela de abertura animada (ícone com as folhas brotando e o nome **grama.** surgindo letra a letra) fica no ar enquanto o diário é lido do IndexedDB, desenhado e as fontes carregam. Ela é HTML e CSS dentro do `index.html`, então aparece antes de qualquer JavaScript. Dura no mínimo 1,5 s na primeira abertura da sessão e 0,5 s ao recarregar. Com "reduzir movimento" ativado, só faz o fade. As imagens `splash-1170x2532-*.png` reproduzem o primeiro quadro, para a passagem do splash nativo do iPhone ser contínua.
+
 O diário fica no IndexedDB. Dados de versões anteriores, gravados no `localStorage`, são migrados automaticamente na primeira abertura. Quando uma nova versão é publicada, o app procura atualizações ao voltar ao primeiro plano e mostra o aviso **Nova versão do GRAMA disponível**. Tocar em **Atualizar** ativa a versão nova e recarrega o app.
 
 ## Design system

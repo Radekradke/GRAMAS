@@ -435,7 +435,8 @@ export default function App({ initialState }) {
     };
   }, []);
   useEffect(() => {
-    if (!initialState.profile) setModal({ type: 'onboarding' });
+    // Dialogs open above everything, so the welcome waits for the opening screen to leave.
+    if (!initialState.profile) Promise.resolve(window.gramaLaunched).then(() => setModal((current) => current || { type: 'onboarding' }));
   }, []);
 
   useEffect(() => {
