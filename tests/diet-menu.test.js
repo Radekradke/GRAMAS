@@ -25,6 +25,6 @@ test('does not infer mass from household measures or combine alternatives', () =
   assert.deepEqual(parsePlannedFood('1 xícara de arroz'), { name: '1 xícara de arroz', grams: null });
   assert.equal(parsePlannedFood('Frango ou peixe (120 g)').alternative, true);
   assert.deepEqual(menuItems('Arroz (120 g); Feijão — 75,5 g').map(({ grams }) => grams), [120, 75.5]);
-  assert.equal(knownPlannedFood(' FEIJAO CARIOCA COZIDO ')?.id, 'beans');
+  assert.equal(knownPlannedFood(' FEIJAO CARIOCA COZIDO ')?.name, 'Feijão, carioca, cozido');
   assert.equal(knownPlannedFood('Feijão'), null);
 });

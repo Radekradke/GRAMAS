@@ -1,4 +1,5 @@
-import { foods, meals, normalize } from './data.js';
+import { meals, normalize } from './data.js';
+import { entryFields, foodByName } from './catalog.js';
 import { parseGrams } from './weight.js';
 
 export const weekdays = [
@@ -98,7 +99,8 @@ export function extractDietOptions(text) {
 }
 
 export function knownPlannedFood(name) {
-  return foods.find((food) => normalize(food.name) === normalize(name.trim())) || null;
+  const food = foodByName(name);
+  return food ? entryFields(food) : null;
 }
 
 export function defaultOption() {

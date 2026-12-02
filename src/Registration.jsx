@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ChevronDown, ChevronLeft, Plus, Search } from 'lucide-react';
-import { foods, fromKey, integer, longDate, meals, normalize, number, nutrients, quantityFields, source, totals } from './data.js';
+import { ChevronDown, ChevronLeft, Minus, Plus, Search } from 'lucide-react';
+import { fromKey, integer, longDate, meals, normalize, number, nutrients, quantityFields, totals } from './data.js';
+import { commonFoods, entryFields, findFood, searchCatalog, sources } from './catalog.js';
 import { FoodIcon } from './Icons.jsx';
 import { Vision } from './Tools.jsx';
 import ScalePhoto from './ScalePhoto.jsx';
@@ -22,9 +23,11 @@ function searchFoods(items, query) {
   }).sort((a, b) => Number(normalize(b.name).startsWith(query)) - Number(normalize(a.name).startsWith(query)));
 }
 
-function FoodList({ query, recent, onSelect }) {
-  const [limit, setLimit] = useState(4);
-  const matches = searchFoods(foods, query);
+const sourceName = (food) => food.source === 'IBGE' ? 'IBGE' : 'TACO';
+
+function FoodList({ query, rawQuery, recent, onSelect }) {
+  const [limit, setLimit] = useState(6);
+  const matches = query ? searchCatalog(rawQuery, 40) : commonFoods;
   const shown = query ? matches : matches.slice(0, limit);
   const previous = query ? searchFoods(recent, query).filter((item) => !item.id) : recent;
   return <>
@@ -35,10 +38,12 @@ function FoodList({ query, recent, onSelect }) {
       </button>)}</div>
     </section>}
     <section aria-label="Catálogo de alimentos">
-      <div className="catalog-heading"><h3>{query ? 'Resultados' : 'Alimentos'}</h3><a href={source} target="_blank" rel="noreferrer">Fonte TACO</a></div>
+      <div className="catalog-heading"><h3>{query ? 'Resultados' : 'Mais comuns'}</h3>
+        <span className="small">Fontes: <a href={sources.TACO.url} target="_blank" rel="noreferrer" title={sources.TACO.label}>TACO</a> e <a href={sources.IBGE.url} target="_blank" rel="noreferrer" title={sources.IBGE.label}>IBGE</a></span></div>
       {matches.length ? <ul className="registration-results">{shown.map((item) => <li key={item.id}><button type="button" className="food-option" onClick={() => onSelect(item)}>
-        <span>{item.name}<small>{item.kcal} kcal por 100 g</small></span><Plus size={20}/>
-      </button></li>)}</ul> : <p className="feedback">Nenhum alimento no catálogo com esse nome.</p>}
+        <span>{item.name}<small>{integer.format(item.kcal)} kcal por 100 g · {sourceName(item)}{item.measures.length ? ' · medidas caseiras' : ''}</small></span><Plus size={20}/>
+      </button></li>)}</ul> : <p className="feedback">Nenhum alimento no catálogo com esse nome. Tente outra palavra ou crie o alimento.</p>}
+      {query && matches.length === 40 && <p className="small muted">Mostrando os 40 resultados mais comuns. Digite mais palavras para refinar.</p>}
       {!query && shown.length < matches.length && <button type="button" className="button text-button" onClick={() => setLimit((value) => value + 6)}>Ver mais alimentos</button>}
     </section>
   </>;
@@ -48,6 +53,9 @@ function Portion({ entry, food, setFood, weight, setWeight, photoSuggestion, onB
   const heading = useRef(null);
   const weightInput = useRef(null);
   const [weightError, setWeightError] = useState(false);
+  const measures = food.measures || findFood(food.id)?.measures || [];
+  const [measure, setMeasure] = useState('');
+  const [count, setCount] = useState(1);
   const grams = parseGrams(weight);
   const custom = !food.id;
   const missing = quantityFields.filter((key) => food[key] === '' || food[key] == null);
@@ -64,9 +72,16 @@ function Portion({ entry, food, setFood, weight, setWeight, photoSuggestion, onB
     heading.current?.focus({ preventScroll: true });
   }, []);
 
-  function updateWeight(value) {
+  function updateWeight(value, keepMeasure = false) {
     setWeight(value);
     setWeightError(false);
+    if (!keepMeasure) setMeasure('');
+  }
+
+  function useMeasure(index, amount) {
+    setMeasure(index);
+    setCount(amount);
+    if (index !== '') updateWeight(gramText(Math.round(measures[index].grams * amount * 10) / 10), true);
   }
 
   function confirm(event) {
@@ -83,7 +98,7 @@ function Portion({ entry, food, setFood, weight, setWeight, photoSuggestion, onB
       return;
     }
     const another = event.nativeEvent.submitter?.value === 'another';
-    onSave({ ...food, ...amounts, name: food.name.trim(), grams, nutritionMissing: missing.length ? missing : undefined }, another);
+    onSave({ ...entryFields(food), ...amounts, name: food.name.trim(), grams, nutritionMissing: missing.length ? missing : undefined }, another);
   }
 
   return <form className="registration-portion" onInvalidCapture={(event) => {
@@ -92,11 +107,23 @@ function Portion({ entry, food, setFood, weight, setWeight, photoSuggestion, onB
   }} onSubmit={confirm}>
     <div className="chosen-food">
       <div><h3 ref={heading} tabIndex={-1}>{food.name.trim() || 'Alimento próprio'}</h3>
-      <p>{photoSuggestion ? 'Sugestão da foto. Confira o alimento.' : custom ? 'Alimento inserido manualmente' : 'Informação nutricional da TACO'}</p></div>
+      <p>{photoSuggestion ? 'Sugestão da foto. Confira o alimento.' : custom ? 'Alimento inserido manualmente' : `Informação nutricional: ${food.source === 'IBGE' ? 'IBGE, POF 2008–2009' : 'TACO, 4ª edição'}`}</p></div>
       {onBack && <button type="button" className="button text-button" onClick={onBack}><ChevronLeft size={16}/> Trocar</button>}
     </div>
     {custom && nameField}
     <div className="portion-box">
+      {measures.length > 0 && <div className="measure-picker">
+        <label>Medida caseira<select value={measure} onChange={(event) => useMeasure(event.target.value === '' ? '' : Number(event.target.value), count)}>
+          <option value="">Escolher medida</option>
+          {measures.map((item, index) => <option key={item.label} value={index}>{item.label} ({number.format(item.grams)} g)</option>)}
+        </select></label>
+        {measure !== '' && <div className="measure-count" role="group" aria-label="Quantidade de medidas">
+          <button type="button" className="icon-button" aria-label="Menos meia medida" disabled={count <= 0.5} onClick={() => useMeasure(measure, count - 0.5)}><Minus size={17}/></button>
+          <output aria-live="polite">{number.format(count)}</output>
+          <button type="button" className="icon-button" aria-label="Mais meia medida" disabled={count >= 20} onClick={() => useMeasure(measure, count + 0.5)}><Plus size={17}/></button>
+        </div>}
+      </div>}
+      {measures.length > 0 && <p className="small muted measure-note">Medidas referidas na Pesquisa de Orçamentos Familiares do IBGE. Para mais precisão, pese o alimento.</p>}
       <label htmlFor="portion-grams">Quantidade (g)</label>
       <div className="portion-input">
         <input id="portion-grams" ref={weightInput} type="text" inputMode="decimal" value={weight} maxLength={12} placeholder="Ex.: 125,5"
@@ -110,6 +137,9 @@ function Portion({ entry, food, setFood, weight, setWeight, photoSuggestion, onB
     {subtotals && <div className="portion-nutrition">
       <div><span>Energia da porção</span><strong>{missing.includes('kcal') ? '—' : `${integer.format(subtotals.kcal)} kcal`}</strong></div>
       <dl>{nutrients.map(({ key, label }) => <div key={key}><dt>{label}</dt><dd>{missing.includes(key) ? '—' : `${number.format(subtotals[key])} g`}</dd></div>)}</dl>
+      {!custom && (food.fiber != null || food.sodium != null) && <p className="small muted portion-extra">
+        {food.fiber != null && `Fibras ${number.format(food.fiber * grams / 100)} g`}{food.fiber != null && food.sodium != null && ' · '}
+        {food.sodium != null && `Sódio ${integer.format(food.sodium * grams / 100)} mg`}</p>}
     </div>}
     <details className="registration-details">
       <summary><ChevronDown size={17} aria-hidden="true"/>{custom ? 'Preencher informação nutricional' : 'Editar nome ou valores nutricionais'}</summary>
@@ -201,7 +231,7 @@ export default function Registration({ date, meal, entry, prefilled, grams, init
     {!food && savedLabel && <p className="registration-saved" role="status">{savedLabel}</p>}
     {!food && mode === 'search' && <div className="registration-search">
       <label>Buscar alimento<span className="input-icon"><Search size={18}/><input type="search" value={query} placeholder="Ex.: arroz, banana ou ovo" onChange={(event) => setQuery(event.target.value)}/></span></label>
-      <FoodList query={queryText} recent={recent} onSelect={select}/>
+      <FoodList query={queryText} rawQuery={query} recent={recent} onSelect={select}/>
       <button type="button" className="button secondary" onClick={() => select({ name: query.trim() })}><Plus size={18}/> Criar alimento manualmente</button>
     </div>}
     {photoOpened && <div hidden={!!food || mode !== 'photo'}><Vision key={captureSession} onFood={(item) => select(item, undefined, true)}

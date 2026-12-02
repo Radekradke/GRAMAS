@@ -23,6 +23,10 @@ No primeiro acesso, o GRAMA pergunta como a pessoa prefere acompanhar o dia, qua
 
 Em **Configurações → Lembretes**, a pessoa escolhe os horários do café da manhã, do almoço e do jantar, e recebe lembretes de água a cada duas horas dentro da janela de hidratação. As notificações usam Web Push e um servidor gratuito no Cloudflare Workers, descrito em [`push/README.md`](push/README.md). Sem esse servidor configurado na build, a seção não aparece.
 
+## Catálogo de alimentos
+
+O catálogo reúne cerca de 2.300 alimentos: os 593 itens analisados da TACO (4ª edição, NEPA/Unicamp) e os alimentos e preparações da POF 2008–2009 do IBGE, como cuscuz, tapioca, leite de vaca e pratos prontos. Cerca de 1.900 itens trazem medidas caseiras (colher de sopa, concha, unidade…) da Tabela de Medidas Referidas do IBGE. A busca ignora acentos e aceita nomes regionais (aipim, macaxeira, cacetinho, mexerica). Os alimentos mais consumidos no Brasil aparecem primeiro. Cada resultado indica a fonte dos valores. Para regenerar `src/catalog-data.js` a partir dos PDFs oficiais, veja [scripts/CATALOGO.md](scripts/CATALOGO.md).
+
 ## Atualizações e armazenamento
 
 O diário fica no IndexedDB. Dados de versões anteriores, gravados no `localStorage`, são migrados automaticamente na primeira abertura. Quando uma nova versão é publicada, o app procura atualizações ao voltar ao primeiro plano e mostra o aviso **Nova versão do GRAMA disponível**. Tocar em **Atualizar** ativa a versão nova e recarrega o app.
@@ -57,6 +61,6 @@ No iPhone, a transferência usa o campo de colagem ou o seletor Arquivos. O WebK
 
 ### Opções da dieta e hidratação
 
-Em **Minha dieta**, a ação **Organizar refeições** separa o plano por cabeçalhos de refeição, dias da semana e opções. A leitura usa texto colado, texto selecionável em PDF ou OCR em português nas imagens. O texto original permanece disponível. Revise os alimentos e os dias antes de salvar os cartões no Diário. Ao usar um cartão, confirme os itens e os gramas consumidos. Um alimento só recebe valores da TACO quando corresponde ao nome do catálogo. Porções em unidades e substituições precisam de revisão. A primeira leitura de imagens em português requer internet para baixar o modelo.
+Em **Minha dieta**, a ação **Organizar refeições** separa o plano por cabeçalhos de refeição, dias da semana e opções. A leitura usa texto colado, texto selecionável em PDF ou OCR em português nas imagens. O texto original permanece disponível. Revise os alimentos e os dias antes de salvar os cartões no Diário. Ao usar um cartão, confirme os itens e os gramas consumidos. Um alimento só recebe valores do catálogo quando corresponde exatamente a um nome dele. Porções em unidades e substituições precisam de revisão. A primeira leitura de imagens em português requer internet para baixar o modelo.
 
 O cartão **Água** registra volume e horário usando a configuração do copo no momento do registro. A referência por horário distribui a meta em partes iguais na janela configurada. Os padrões são 250 mL por copo e uma janela das 08:00 às 22:00. Copos antigos ficam sem horário e usam a estimativa inicial de 250 mL. A visão detalhada mostra o volume por período, os treinos, as calorias ativas e o gasto total quando há referência diária de energia.

@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Bluetooth, ImagePlus, Plus, RotateCcw, Search } from 'lucide-react';
-import { foods, normalize, number } from './data.js';
+import { number } from './data.js';
+import { foods, searchCatalog } from './catalog.js';
 import { FoodIcon } from './Icons.jsx';
 import workerUrl from './vision.worker.js?worker&url';
 
@@ -98,7 +99,7 @@ export function Vision({ onFood, onSearch }) {
     <input ref={camera} type="file" accept="image/*" capture="environment" hidden onChange={readFile}/>
     <input ref={gallery} type="file" accept="image/*" hidden onChange={readFile}/>
     {status !== 'idle' && <p className={'feedback' + (busy ? ' loading' : '')} role="status">{messages[status]}</p>}
-    {matches.map((food) => <button key={food.id} className="food-option" onClick={() => onFood(food)}><span>{food.name}<small>{food.kcal} kcal por 100 g · TACO</small></span><Plus size={20}/></button>)}
+    {matches.map((food) => <button key={food.id} className="food-option" onClick={() => onFood(food)}><span>{food.name}<small>{food.kcal} kcal por 100 g · {food.source}</small></span><Plus size={20}/></button>)}
     <div className="actions wrap"><button className="button primary" disabled={busy} onClick={() => camera.current.click()}><FoodIcon name="vision" size={19}/>{photo ? 'Nova foto' : 'Abrir câmera'}</button>
     <button className="button secondary" disabled={busy} onClick={() => gallery.current.click()}><ImagePlus size={18}/> Escolher foto</button></div>
     {['unknown', 'error', 'invalid', 'too-large'].includes(status) && <button className="button text-button" onClick={onSearch}><Search size={18}/> Continuar pela busca</button>}
@@ -118,7 +119,7 @@ export function Scale({ onFood }) {
   const mounted = useRef(true);
   const bluetooth = Boolean(navigator.bluetooth);
   const grams = reading === '' ? null : Math.round((Number(reading) - base) * 10) / 10;
-  const choices = ingredient.trim() ? foods.filter((food) => normalize(food.name).includes(normalize(ingredient.trim()))) : [];
+  const choices = searchCatalog(ingredient, 8);
 
   useEffect(() => {
     mounted.current = true;

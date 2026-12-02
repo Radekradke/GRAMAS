@@ -1,7 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { BookOpen, ChevronRight, Plus, Trash2 } from 'lucide-react';
+import { foods } from './catalog.js';
 import { defaultOption, knownPlannedFood, menuItems, weekdays } from './diet-menu.js';
-import { foods, fromKey, longDate, meals, normalize, number, quantityFields } from './data.js';
+
+// Most consumed first, so the browser suggests the common foods before rare ones.
+const catalogNames = [...foods].sort((a, b) => b.rank - a.rank).map((food) => food.name);
+import { fromKey, longDate, meals, normalize, number, quantityFields } from './data.js';
 import { gramText, parseGrams } from './weight.js';
 
 function editableOption(option) {
@@ -127,7 +131,7 @@ export function PlannedMealForm({ option, date, onSave }) {
     <label>Refeição<select value={meal} onChange={(event) => setMeal(event.target.value)}>
       {meals.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
     </select></label>
-    <datalist id="planned-diet-foods">{foods.map((item) => <option key={item.id} value={item.name}/>)}</datalist>
+    <datalist id="planned-diet-foods">{catalogNames.map((name) => <option key={name} value={name}/>)}</datalist>
     {items.map((item, index) => <fieldset className="planned-food" key={index}>
       <legend>Item {index + 1}</legend>
       <label className="planned-food-check"><input type="checkbox" checked={item.selected} onChange={(event) => edit(index, { selected: event.target.checked })}/>
@@ -138,7 +142,7 @@ export function PlannedMealForm({ option, date, onSave }) {
           <label>Quantidade (g)<input type="text" inputMode="decimal" maxLength={12} value={item.grams} onChange={(event) => edit(index, { grams: event.target.value })}/></label>
         </div>
         <p className="small muted">{item.original && item.name === item.original ? 'Edite o nome e deixe só a alternativa escolhida.' :
-          knownPlannedFood(item.name) ? 'Informação nutricional da TACO.' : 'Sem valores confirmados no catálogo. Os totais podem ficar parciais.'}</p>
+          knownPlannedFood(item.name) ? `Informação nutricional: ${knownPlannedFood(item.name).source}.` : 'Sem valores confirmados no catálogo. Os totais podem ficar parciais.'}</p>
       </>}
     </fieldset>)}
     {error && <p className="feedback" role="alert">{error}</p>}

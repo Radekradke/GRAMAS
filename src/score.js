@@ -7,6 +7,7 @@ const plantIds = new Set(['avocado', 'banana', 'apple', 'orange', 'pineapple', '
 const plantWords = /\b(fruta|salada|legume|verdura|alface|rucula|agriao|espinafre|couve|repolho|brocolis|tomate|cenoura|beterraba|pepino|abobrinha|abobora|berinjela|chuchu|vagem|quiabo|jilo|pimentao|cebola|banana|maca|laranja|tangerina|mexerica|abacaxi|mamao|manga|melancia|melao|morango|uva|pera|kiwi|goiaba|acai|abacate|ameixa|caqui|figo|jaca|roma|maracuja|limao|acerola|pessego|framboesa|mirtilo)\b/;
 
 export function isPlant(entry) {
+  if (typeof entry.plant === 'boolean') return entry.plant;
   return plantIds.has(entry.id) || plantWords.test(normalize(entry.name || ''));
 }
 

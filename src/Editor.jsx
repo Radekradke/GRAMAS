@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
-import { foods, integer, meals, number, totals } from './data.js';
+import { integer, meals, number, totals } from './data.js';
+import { entryFields, searchCatalog } from './catalog.js';
 import { FoodIcon } from './Icons.jsx';
 
 export function Recipes({ recipes, onEdit, onAdd, onUse }) {
@@ -15,19 +16,30 @@ export function Recipes({ recipes, onEdit, onAdd, onUse }) {
 export function RecipeForm({ recipe, onSave, onDelete }) {
   const [name, setName] = useState(recipe?.name || '');
   const [ingredients, setIngredients] = useState(recipe?.ingredients || []);
-  const [food, setFood] = useState(foods[0].id);
+  const [query, setQuery] = useState('');
+  const [food, setFood] = useState(null);
+  const matches = food ? [] : searchCatalog(query, 6);
   const [grams, setGrams] = useState(100);
   const [deleting, setDeleting] = useState(false);
   return <div className="editor">
     <label>Nome da receita<input maxLength={80} value={name} onChange={(event) => setName(event.target.value)} placeholder="Ex.: meu café da manhã"/></label>
     <form className="recipe-fields" onSubmit={(event) => {
       event.preventDefault();
-      setIngredients([...ingredients, { ...foods.find((item) => item.id === food), grams: Number(grams), ingredientId: crypto.randomUUID() }]);
+      if (!food) return;
+      setIngredients([...ingredients, { ...entryFields(food), grams: Number(grams), ingredientId: crypto.randomUUID() }]);
+      setFood(null);
+      setQuery('');
       setGrams(100);
     }}>
-      <label>Alimento<select value={food} onChange={(event) => setFood(event.target.value)}>{foods.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
+      {food ? <div className="chosen-ingredient"><span>{food.name}<small>{integer.format(food.kcal)} kcal por 100 g</small></span>
+        <button type="button" className="button text-button" onClick={() => setFood(null)}>Trocar</button></div> :
+        <div className="ingredient-search"><label>Alimento<input type="search" value={query} placeholder="Buscar no catálogo" onChange={(event) => setQuery(event.target.value)}/></label>
+          {matches.length > 0 && <ul className="ingredient-results" aria-label="Alimentos encontrados">{matches.map((item) => <li key={item.id}>
+            <button type="button" className="food-option" onClick={() => { setFood(item); if (item.measures[0]) setGrams(item.measures[0].grams); }}><span>{item.name}<small>{integer.format(item.kcal)} kcal por 100 g</small></span><Plus size={18}/></button></li>)}</ul>}
+          {query.trim() && !matches.length && <p className="feedback">Nenhum alimento encontrado.</p>}
+        </div>}
       <label>Quantidade (g)<input required type="number" min="0.1" max="100000" step="any" inputMode="decimal" value={grams} onChange={(event) => setGrams(event.target.value)}/></label>
-      <button className="button secondary" type="submit"><Plus size={18}/> Adicionar ingrediente</button>
+      <button className="button secondary" type="submit" disabled={!food}><Plus size={18}/> Adicionar ingrediente</button>
     </form>
     {ingredients.length > 0 && <ul className="ingredient-list">{ingredients.map((item) => <li key={item.ingredientId}>
       <span>{item.name} <small>{number.format(item.grams)} g</small></span><button className="icon-button remove" aria-label={`Remover ${item.name}`} onClick={() => setIngredients(ingredients.filter((row) => row.ingredientId !== item.ingredientId))}><Trash2 size={17}/></button>

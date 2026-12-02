@@ -13,6 +13,13 @@ Dados de composição: NEPA/UNICAMP. Tabela Brasileira de Composição de Alimen
 reprodução parcial ou total mediante citação da fonte. Os valores são por 100 g.
 https://nepa.unicamp.br/publicacoes/tabela-taco-pdf/
 
+Dados de composição e medidas caseiras: IBGE. Pesquisa de Orçamentos Familiares 2008-2009:
+Tabelas de Composição Nutricional dos Alimentos Consumidos no Brasil (liv50002) e
+Tabela de Medidas Referidas para os Alimentos Consumidos no Brasil (liv50000). Rio de Janeiro: IBGE, 2011.
+Publicações do IBGE podem ser reproduzidas com citação da fonte.
+https://biblioteca.ibge.gov.br/visualizacao/livros/liv50002.pdf
+https://biblioteca.ibge.gov.br/visualizacao/livros/liv50000.pdf
+
 Imagem da capa Grama Vision produzida para este projeto com geração de imagem.
 Símbolos, padrão de papel, gravura de espigas e composição visual produzidos para o projeto.
 
