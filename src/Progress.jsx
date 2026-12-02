@@ -61,10 +61,9 @@ export function Garden({ days, goal, today, openDay }) {
       <p className="small muted">{count > 1 ? `${count} dias seguidos cuidando de você.` : count === 1 ? 'Um dia bom. Amanhã a sequência continua.' : 'Cada dia com metade dos hábitos faz a grama crescer.'}</p>
     </header>
     <div className="garden-row">
-      {week.map(({ key, date, ratio }) => <button key={key} type="button" className={'garden-day' + (key === today ? ' today' : '')} onClick={() => openDay(key)}
-        aria-label={`${longDate.format(date)}: ${Math.round(ratio * 100)}% dos hábitos`}>
+      {week.map(({ key, date, ratio }) => <button key={key} type="button" className={'garden-day' + (key === today ? ' today' : '')} onClick={() => openDay(key)}>
         <Tuft ratio={ratio}/>
-        <span>{clean(dayName.format(date))}</span>
+        <span>{clean(dayName.format(date))}</span><span className="sr-only">, {longDate.format(date)}: {Math.round(ratio * 100)}% dos hábitos</span>
       </button>)}
     </div>
     <p className="garden-total">{good} de 7 dias bons nesta semana</p>
