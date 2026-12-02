@@ -1,7 +1,10 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Activity as ActivityIcon, BookOpen, CalendarDays, ChevronRight, CircleHelp, Download, LayoutGrid, Moon, Plus, Settings, Sun, SunMoon, Upload, WifiOff, X } from 'lucide-react';
+import { Activity as ActivityIcon, BookOpen, CalendarDays, ChevronRight, CircleHelp, Cloud, Download, LayoutGrid, Moon, Plus, Settings, Sun, SunMoon, Upload, WifiOff, X } from 'lucide-react';
 import { defaults, emptyDay, mealForTime, toKey } from './data.js';
-import { loadState, onExternalChange, saveState } from './storage.js';
+import { loadState, loadSyncMeta, onExternalChange, saveState, saveSyncMeta } from './storage.js';
+import { createSync } from './sync.js';
+import { cloudAvailable, maybeSignedIn, onAuthChange, recordConsent, remote, signOut } from './cloud.js';
+import Account, { clearPendingConsent, consentVersion, pendingConsent } from './Account.jsx';
 import { FoodIcon, Mark } from './Icons.jsx';
 import { Diary, History } from './Diary.jsx';
 import { ActivityPage, BaselineForm, EnergyBalance, WorkoutForm } from './Activity.jsx';
@@ -72,7 +75,7 @@ async function deliverBackup(text, name) {
   return true;
 }
 
-function DataBackup({ onExport, onRestore }) {
+function DataBackup({ onExport, onRestore, synced }) {
   const [busy, setBusy] = useState('');
   const [message, setMessage] = useState('');
   const [pending, setPending] = useState(null);
@@ -124,7 +127,7 @@ function DataBackup({ onExport, onRestore }) {
   const summary = pending && backupSummary(pending.state);
   return <section className="data-backup" aria-labelledby="data-backup-title">
     <h3 id="data-backup-title">Seus dados</h3>
-    <p className="small muted">Seus registros ficam só neste dispositivo. Salve um backup para trocar de aparelho ou não perder o diário. {lastBackup ? `Último backup: ${backupDate.format(lastBackup)}.` : 'Nenhum backup salvo ainda.'}</p>
+    <p className="small muted">{synced ? 'Sua conta mantém uma cópia na nuvem. O backup em arquivo é uma garantia extra.' : 'Seus registros ficam só neste dispositivo.'} Salve um backup para trocar de aparelho ou não perder o diário. {lastBackup ? `Último backup: ${backupDate.format(lastBackup)}.` : 'Nenhum backup salvo ainda.'}</p>
     {persisted === false && <p className="small muted">Instale o GRAMA na Tela de Início para que o navegador preserve seus registros.</p>}
     {!pending && <div className="actions wrap">
       <button type="button" className="button secondary" disabled={!!busy} onClick={() => fileInput.current.click()}><Upload size={17}/> Restaurar backup</button>
@@ -297,6 +300,8 @@ function SettingsForm({ goal, mode: initialMode, themePreference, onTheme, onSav
   </form>;
 }
 
+const accountItem = { id: 'account', label: 'Conta e sincronização', icon: Cloud };
+
 const moreItems = [
   { id: 'recipes', label: 'Receitas', hint: 'Combinações que você costuma preparar', art: 'recipe' },
   { id: 'diet', label: 'Minha dieta', hint: 'Plano do nutricionista e cardápio', icon: BookOpen },
@@ -306,8 +311,9 @@ const moreItems = [
   { id: 'help', label: 'Ajuda e instalação', hint: 'Instalar no iPhone e usar offline', icon: CircleHelp },
 ];
 
-function MoreMenu({ onPick }) {
-  return <ul className="more-menu">{moreItems.map((item) => {
+function MoreMenu({ onPick, accountHint }) {
+  const items = cloudAvailable ? [{ ...accountItem, hint: accountHint }, ...moreItems] : moreItems;
+  return <ul className="more-menu">{items.map((item) => {
     const Icon = item.icon;
     return <li key={item.id}><button type="button" onClick={() => onPick(item.id)}>
       <span className="more-icon">{Icon ? <Icon size={22} strokeWidth={1.6}/> : <FoodIcon name={item.art} size={24}/>}</span>
@@ -323,7 +329,7 @@ function Help() {
     {!installed && <section><h3>Instalar no iPhone</h3><p>Abra o GRAMA no Safari, toque em Compartilhar e escolha Adicionar à Tela de Início. Se aparecer a opção Abrir como App Web, mantenha-a ativada e confirme em Adicionar.</p></section>}
     <section><h3>Seu primeiro registro</h3><p>Escolha uma refeição e busque o alimento ou use uma foto. Digite os gramas ou leia o visor da balança. Confira os dados antes de confirmar.</p></section>
     <section><h3>Usar sem internet</h3><p>Abra o app com internet uma vez para preparar o diário, o catálogo e as receitas. Para usar a análise de fotos offline, conclua uma análise com internet primeiro.</p></section>
-    <section><h3>Onde ficam seus registros</h3><p>Seus dados ficam no dispositivo, no contexto em que você usa o app. Limpar os dados do site ou remover a instalação pode apagar os registros. Em Configurações, use Exportar backup para guardar uma cópia e Restaurar backup para levá-la a outro aparelho.</p></section>
+    <section><h3>Onde ficam seus registros</h3><p>Seus dados ficam no dispositivo, no contexto em que você usa o app. Limpar os dados do site ou remover a instalação pode apagar os registros.{cloudAvailable ? ' Entre na sua conta em Mais, Conta e sincronização, para manter uma cópia na nuvem e usar o mesmo diário em outros aparelhos.' : ''} Em Configurações, use Exportar backup para guardar uma cópia em arquivo.</p></section>
   </div>;
 }
 
@@ -346,11 +352,77 @@ export default function App({ initialState }) {
   const noticeTimeout = useRef(null);
   const dialogTrigger = useRef(null);
   const stateRef = useRef(state);
+  const [user, setUser] = useState(null);
+  const [syncStatus, setSyncStatus] = useState(null);
+  const [recovery, setRecovery] = useState(false);
+  const userRef = useRef(null);
+  const authStarted = useRef(false);
+  const syncRef = useRef(null);
+  syncRef.current ||= createSync({
+    remote,
+    loadMeta: loadSyncMeta,
+    saveMeta: saveSyncMeta,
+    getState: () => stateRef.current,
+    // Changes that arrive from the cloud are saved here without being queued to go back up.
+    applyState: async (next) => {
+      stateRef.current = next;
+      setState(next);
+      await saveState(next);
+    },
+    onStatus: setSyncStatus,
+  });
   const day = state.days[date] || emptyDay();
   const baseline = state.activitySettings?.baselineKcal ?? null;
   const simple = state.profile?.mode === 'simple';
 
   useEffect(() => onUpdateReady(setUpdateReady), []);
+
+  function syncNow() {
+    if (!userRef.current) return Promise.resolve();
+    return syncRef.current.sync(userRef.current.id).catch(() => {});
+  }
+
+  // Loads the account library and starts listening, once; only people who use an account pay for it.
+  function connectCloud() {
+    if (!cloudAvailable || authStarted.current) return;
+    authStarted.current = true;
+    onAuthChange(async (event, next) => {
+      const before = userRef.current?.id;
+      userRef.current = next;
+      setUser(next);
+      if (event === 'PASSWORD_RECOVERY') {
+        setRecovery(true);
+        showModal({ type: 'account' });
+      }
+      if (event === 'SIGNED_OUT') {
+        setSyncStatus(null);
+        await syncRef.current.reset();
+      }
+      if (next && next.id !== before) {
+        const consent = pendingConsent();
+        if (consent && !next.user_metadata?.health_consent) {
+          recordConsent(consent, consentVersion).then(clearPendingConsent, () => {});
+        } else if (consent) clearPendingConsent();
+        syncNow();
+      }
+      // Removes the sign-in code from the address so a reload does not try to use it again.
+      if (/[?&](code|error)=/.test(location.search)) history.replaceState(null, '', location.pathname);
+    });
+  }
+
+  useEffect(() => {
+    if (!cloudAvailable) return;
+    if (maybeSignedIn()) connectCloud();
+    const visible = () => { if (document.visibilityState === 'visible') syncNow(); };
+    const every = setInterval(syncNow, 5 * 60 * 1000);
+    window.addEventListener('online', syncNow);
+    document.addEventListener('visibilitychange', visible);
+    return () => {
+      clearInterval(every);
+      window.removeEventListener('online', syncNow);
+      document.removeEventListener('visibilitychange', visible);
+    };
+  }, []);
   useEffect(() => {
     if (!initialState.profile) setModal({ type: 'onboarding' });
   }, []);
@@ -422,8 +494,10 @@ export default function App({ initialState }) {
   }
 
   function commit(mutate) {
-    const updated = mutate(stateRef.current);
+    const previous = stateRef.current;
+    const updated = mutate(previous);
     stateRef.current = updated;
+    if (userRef.current) syncRef.current.track(previous, updated, userRef.current.id).catch(() => {});
     setState(updated);
     saveState(updated).then(() => {
       setStorageError(false);
@@ -446,6 +520,7 @@ export default function App({ initialState }) {
     const restored = backup.state.reminders ? { ...backup.state, reminders: { ...backup.state.reminders, active: false } } : backup.state;
     await saveState(restored);
     await restoreDiet(backup.diet);
+    if (userRef.current) syncRef.current.track(stateRef.current, restored, userRef.current.id).catch(() => {});
     stateRef.current = restored;
     setState(restored);
     setStorageError(false);
@@ -471,6 +546,7 @@ export default function App({ initialState }) {
     if (modal?.type === 'onboarding' && !stateRef.current.profile) {
       commit((current) => ({ ...current, profile: { mode: 'detailed', objective: null } }));
     }
+    if (modal?.type === 'account') setRecovery(false);
     setModal(null);
   }
 
@@ -608,6 +684,7 @@ export default function App({ initialState }) {
     plannedMeal: modal?.option?.name,
     onboarding: state.profile ? 'Perfil e referências' : 'Boas-vindas ao GRAMA',
     more: 'Mais opções',
+    account: recovery ? 'Nova senha' : 'Conta e sincronização',
   };
 
   return <>
@@ -641,10 +718,16 @@ export default function App({ initialState }) {
         onSave={(goal, mode) => { commit((current) => ({ ...current, goal, profile: { ...current.profile, mode } })); close(); notify('Preferências salvas.'); }}/>}
       {modal.type === 'onboarding' && <Onboarding profile={state.profile} goal={state.goal} onFinish={finishOnboarding}/>}
       {modal.type === 'settings' && <Reminders settings={state.reminders} goal={{ ...hydrationDefaults, ...state.goal }} onChange={(reminders) => { commit((current) => ({ ...current, reminders })); notify(reminders.active ? 'Lembretes salvos.' : 'Lembretes desativados.'); }}/>}
-      {modal.type === 'settings' && <DataBackup onExport={exportBackup} onRestore={restoreBackup}/>}
+      {modal.type === 'settings' && <DataBackup synced={!!user} onExport={exportBackup} onRestore={restoreBackup}/>}
       {modal.type === 'help' && <Help/>}
-      {modal.type === 'more' && <MoreMenu onPick={(route) => {
-        if (route === 'settings' || route === 'help') showModal({ type: route });
+      {modal.type === 'account' && <Account user={user} status={syncStatus} recovery={recovery} onConnect={connectCloud}
+        onSignedIn={(next, text) => { if (next) notify(text || 'Conta conectada. Sincronizando seu diário.'); }}
+        onSync={syncNow}
+        onSignOut={async () => { await signOut(); close(); notify('Você saiu da conta. O diário continua neste aparelho.'); }}
+        onDeleted={() => { close(); notify('Conta excluída. Os registros deste aparelho foram mantidos.'); }}
+        onPasswordSaved={() => { setRecovery(false); notify('Nova senha salva.'); }}/>}
+      {modal.type === 'more' && <MoreMenu accountHint={user ? user.email : 'Guarde o diário na nuvem e use em outros aparelhos'} onPick={(route) => {
+        if (route === 'settings' || route === 'help' || route === 'account') showModal({ type: route });
         else navigate(route);
       }}/>}
       {modal.type === 'plannedMeal' && <PlannedMealForm option={modal.option} date={modal.date}

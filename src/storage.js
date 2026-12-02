@@ -103,3 +103,22 @@ export function onExternalChange(listener) {
     window.removeEventListener('storage', legacy);
   };
 }
+
+// Sync bookkeeping lives beside the diary, under its own key, so a restore never carries it.
+export async function loadSyncMeta() {
+  try {
+    if (useLegacy) return JSON.parse(localStorage.getItem('grama-sync')) || null;
+    return (await run('readonly', (store) => store.get('sync'))) || null;
+  } catch {
+    return null;
+  }
+}
+
+export function saveSyncMeta(meta) {
+  const write = queue.then(async () => {
+    if (useLegacy) localStorage.setItem('grama-sync', JSON.stringify(meta));
+    else await run('readwrite', (store) => store.put(meta, 'sync'));
+  });
+  queue = write.catch(() => {});
+  return write;
+}

@@ -818,3 +818,34 @@ input[type=search]::-webkit-search-cancel-button { filter:grayscale(1) brightnes
 @media (max-width:365px) { .macro-split ul { grid-template-columns:1fr 1fr; } }
 .macro-split li { white-space:nowrap; }
 @media (max-width:590px) { .macro-split ul { font-size:12.5px; gap:4px 6px; } }
+
+/* Account and sync */
+.account-panel { display:grid; gap:14px; }
+.account-intro, .account-card { display:grid; grid-template-columns:auto minmax(0,1fr); gap:12px; align-items:start; padding:12px 14px; border-radius:12px; background:var(--tint); color:var(--tint-ink); }
+.account-intro p { margin:0; font-size:14.5px; line-height:1.45; }
+.account-card { align-items:center; }
+.account-card strong { display:block; font-size:16px; overflow-wrap:anywhere; }
+.account-card small { color:var(--tint-ink); opacity:.85; font-size:13px; }
+.account-status { margin:0; }
+.consent-check { display:grid; grid-template-columns:24px minmax(0,1fr); gap:10px; align-items:start; font-weight:500; font-size:13.5px; line-height:1.45; cursor:pointer; }
+.consent-check input { width:22px; height:22px; min-height:0; margin:1px 0 0; accent-color:var(--brand); }
+.consent-check a { color:var(--brand); font-weight:650; }
+.google-button { width:100%; background:var(--surface); color:var(--ink); border-color:var(--rule); }
+.google-button:hover:not(:disabled) { background:var(--soft); }
+.account-divider { display:flex; align-items:center; gap:10px; margin:0; color:var(--muted); font-size:13px; }
+.account-divider::before, .account-divider::after { content:""; flex:1; height:1px; background:var(--line); }
+.account-form { gap:12px; }
+.account-form .text-button { justify-self:center; }
+.password-field { position:relative; display:block; }
+.password-field input { padding-right:50px; }
+.password-field .icon-button { position:absolute; right:2px; top:50%; transform:translateY(-50%); color:var(--muted); }
+.feedback.success { background:var(--tint); color:var(--tint-ink); border-color:transparent; }
+.account-danger { display:grid; gap:8px; margin-top:6px; padding-top:14px; border-top:1px solid var(--line); }
+.account-danger h3 { margin:0; font-size:16px; }
+.account-danger p { margin:0; }
+.account-danger .text-button { justify-self:start; }
+.danger-button { background:var(--danger); color:var(--surface); }
+.spin { animation:spin .9s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .spin { animation:none; } }
+.code-input { font-size:22px !important; letter-spacing:.3em; font-variant-numeric:tabular-nums; text-align:center; }
+.account-panel .actions .button { flex:1 1 auto; }

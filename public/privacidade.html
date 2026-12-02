@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Política de Privacidade · GRAMA</title>
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="/brand.svg" type="image/svg+xml">
+<style>
+  :root { --paper:#f9f6ea; --surface:#fffdf4; --ink:#1e2616; --muted:#5b6148; --brand:#2f5f1c; --line:#e3dfc6; --tint:#e3efc8; --tint-ink:#24421a; }
+  @media (prefers-color-scheme: dark) { :root { --paper:#12160e; --surface:#1b2115; --ink:#f4f1de; --muted:#c4c9ad; --brand:#b5dc7f; --line:#2f3826; --tint:#2e4220; --tint-ink:#e1f0c6; } }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--paper); color:var(--ink); font:16px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  main { max-width:720px; margin:0 auto; padding:calc(env(safe-area-inset-top) + 24px) 16px calc(env(safe-area-inset-bottom) + 48px); }
+  header { display:flex; align-items:center; gap:12px; margin-bottom:8px; }
+  header img { width:44px; height:44px; border-radius:12px; }
+  h1 { font-size:28px; line-height:1.2; margin:0; }
+  h2 { font-size:19px; margin:32px 0 6px; }
+  p, li { color:var(--ink); }
+  .muted { color:var(--muted); font-size:14px; }
+  .summary { background:var(--tint); color:var(--tint-ink); border-radius:14px; padding:14px 16px; margin:20px 0; }
+  .summary ul { margin:6px 0 0; padding-left:20px; }
+  .summary li { color:var(--tint-ink); }
+  a { color:var(--brand); font-weight:600; }
+  table { width:100%; border-collapse:collapse; font-size:15px; }
+  th, td { text-align:left; vertical-align:top; padding:8px 6px; border-bottom:1px solid var(--line); }
+  .back { display:inline-block; margin-top:32px; }
+</style>
+</head>
+<body>
+<main>
+  <header><img src="/icon-192.png" alt=""><h1>Política de Privacidade</h1></header>
+  <p class="muted">Versão 2026-12 · em vigor desde 2 de dezembro de 2026</p>
+
+  <div class="summary">
+    <strong>Em resumo</strong>
+    <ul>
+      <li>Sem conta, tudo fica só no seu aparelho. Nada é enviado para servidores.</li>
+      <li>Com conta, guardamos uma cópia do seu diário na nuvem apenas para sincronizar seus aparelhos.</li>
+      <li>Não vendemos, não compartilhamos para publicidade e não usamos seus dados para outros fins.</li>
+      <li>Você pode excluir a conta e todos os dados na nuvem a qualquer momento, pelo próprio app.</li>
+    </ul>
+  </div>
+
+  <h2>1. Quem é o responsável</h2>
+  <p>O controlador dos dados é <strong>[NOME DO RESPONSÁVEL OU EMPRESA]</strong>, [CPF OU CNPJ], com contato pelo e-mail <a href="mailto:[EMAIL DE CONTATO]">[EMAIL DE CONTATO]</a>, que também atende como canal do encarregado (art. 41 da LGPD).</p>
+
+  <h2>2. Quais dados tratamos</h2>
+  <table>
+    <tr><th>Situação</th><th>Dados</th><th>Onde ficam</th></tr>
+    <tr><td>Uso sem conta</td><td>Refeições, água, treinos, receitas, metas, perfil (idade, peso, altura, sexo, objetivo), plano alimentar e lembretes</td><td>Somente no seu aparelho</td></tr>
+    <tr><td>Uso com conta</td><td>Os mesmos registros, exceto o arquivo da dieta, os lembretes e o tema; e-mail e, no login com Google, nome e foto do perfil Google</td><td>No aparelho e na nuvem (Supabase)</td></tr>
+    <tr><td>Lembretes</td><td>Endereço de notificação do navegador e horários escolhidos</td><td>Serviço de lembretes (Cloudflare), só enquanto estiverem ativos</td></tr>
+  </table>
+  <p>Informações de alimentação, peso e atividade física podem revelar dados sobre a sua saúde, que a LGPD considera <strong>dados pessoais sensíveis</strong>.</p>
+
+  <h2>3. Para que e com qual base legal</h2>
+  <ul>
+    <li><strong>Sincronizar o seu diário entre aparelhos</strong>: com o seu <strong>consentimento específico e destacado</strong> (art. 11, I), dado ao marcar a autorização antes de criar a conta ou entrar com Google.</li>
+    <li><strong>Manter a conta e a segurança do acesso</strong> (e-mail, registros de login): execução do serviço que você solicitou (art. 7º, V) e legítimo interesse em prevenir fraudes (art. 7º, IX).</li>
+  </ul>
+  <p>Não usamos seus dados para publicidade, perfilamento, venda ou treino de modelos de inteligência artificial.</p>
+
+  <h2>4. Com quem compartilhamos</h2>
+  <p>Somente com os operadores necessários para o serviço funcionar:</p>
+  <ul>
+    <li><strong>Supabase</strong>: banco de dados e autenticação, onde fica a cópia do diário.</li>
+    <li><strong>Google</strong>: apenas se você escolher entrar com Google.</li>
+    <li><strong>Cloudflare</strong>: hospedagem do site e envio dos lembretes.</li>
+  </ul>
+  <p>Esses serviços podem processar dados fora do Brasil. Nesses casos, a transferência internacional ocorre com base no seu consentimento e nas garantias contratuais desses fornecedores (art. 33).</p>
+
+  <h2>5. Por quanto tempo</h2>
+  <p>A cópia na nuvem existe enquanto a conta existir. Ao excluir a conta, os registros são apagados imediatamente do banco de dados; cópias de segurança do fornecedor são descartadas no ciclo dele, em até alguns dias. Os dados do seu aparelho ficam sob o seu controle e são apagados ao limpar os dados do site ou remover o app.</p>
+
+  <h2>6. Segurança</h2>
+  <p>A comunicação é criptografada (HTTPS). No banco de dados, regras de acesso por usuário impedem que uma conta leia os registros de outra. As senhas são guardadas pelo provedor de autenticação de forma protegida, sem que possamos lê-las.</p>
+
+  <h2>7. Seus direitos</h2>
+  <p>Você pode, a qualquer momento:</p>
+  <ul>
+    <li>acessar e levar seus dados: em Configurações, use <em>Exportar backup</em>;</li>
+    <li>corrigir registros diretamente no app;</li>
+    <li>revogar o consentimento e eliminar os dados: em Mais, Conta e sincronização, toque em <em>Excluir minha conta</em>;</li>
+    <li>pedir informações sobre o tratamento ou fazer outras solicitações pelo e-mail acima. Você também pode reclamar à ANPD.</li>
+  </ul>
+
+  <h2>8. Crianças e adolescentes</h2>
+  <p>O GRAMA não é destinado a menores de 18 anos sem o acompanhamento de um responsável.</p>
+
+  <h2>9. Aviso importante</h2>
+  <p>O GRAMA ajuda a registrar hábitos e não substitui orientação de nutricionista ou médico.</p>
+
+  <h2>10. Mudanças nesta política</h2>
+  <p>Se esta política mudar de forma relevante, avisaremos no app e, quando necessário, pediremos um novo consentimento.</p>
+
+  <a class="back" href="/">Voltar ao GRAMA</a>
+</main>
+</body>
+</html>
