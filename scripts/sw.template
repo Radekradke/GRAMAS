@@ -9,6 +9,7 @@ const visionAssets = new Set([
   '/vision/scale/tesseract-core-lstm.wasm.js',
   '/vision/scale/eng.traineddata.gz',
   '/vision/scale/por.traineddata.gz',
+  '/vision/barcode/zxing_reader.wasm',
 ]);
 
 self.addEventListener('install', (event) => {

@@ -38,3 +38,12 @@ https://mozilla.github.io/pdf.js/
 
 Leitura de texto em imagens de planos alimentares — modelo por.traineddata (tessdata_fast), Apache-2.0.
 https://github.com/tesseract-ocr/tessdata_fast
+
+Leitura de código de barras — barcode-detector (MIT) e zxing-wasm (MIT), baseados em ZXing-C++ (Apache-2.0).
+https://github.com/Sec-ant/barcode-detector
+https://github.com/zxing-cpp/zxing-cpp
+
+Dados de produtos industrializados: Open Food Facts, base colaborativa sob Open Database License (ODbL);
+conteúdo dos produtos sob Database Contents License. https://world.openfoodfacts.org
+
+Relatório em PDF — jsPDF (MIT). https://github.com/parallax/jsPDF

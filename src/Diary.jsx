@@ -1,8 +1,9 @@
 import React, { useRef } from 'react';
-import { BookOpen, CalendarDays, ChevronLeft, ChevronRight, Plus, Trash2, RotateCcw } from 'lucide-react';
+import { BookOpen, CalendarDays, ChevronLeft, ChevronRight, CopyPlus, FileText, Plus, Repeat, Star, Trash2, RotateCcw } from 'lucide-react';
 import { FoodIcon } from './Icons.jsx';
 import Water from './Hydration.jsx';
 import { DayScore, Garden, MacroSplit, WeeklyAverages } from './Progress.jsx';
+import { favoritesFor, matchingFavorite, mealEntries } from './meals.js';
 import { advance, clean, dayName, displayName, fromKey, integer, longDate, meals, number, nutrients, shortDate, toKey, totals } from './data.js';
 
 export function Calendar({ date, today, onDate }) {
@@ -52,7 +53,32 @@ export function Summary({ entries, goal, proteinGoal }) {
   </section>;
 }
 
-function MealList({ entries, onAdd, onEdit, onRemove, simple }) {
+const kcalOf = (items) => integer.format(totals(items).kcal);
+
+// One-tap shortcuts for an empty meal: what was eaten the day before and the favorites saved for this meal.
+function QuickRepeat({ meal, quick, simple }) {
+  const yesterday = mealEntries(quick.previous, meal.id);
+  const favorites = favoritesFor(quick.recipes, meal.id).slice(0, 3);
+  if (!yesterday.length && !favorites.length) return null;
+  const detail = (items) => `${items.length} ${items.length === 1 ? 'item' : 'itens'}${simple ? '' : ` · ${kcalOf(items)} kcal`}`;
+  return <div className="meal-quick" role="group" aria-label={`Atalhos para ${meal.name}`}>
+    {yesterday.length > 0 && <button type="button" className="quick-chip" onClick={() => quick.onRepeat(meal.id, yesterday, 'yesterday')}>
+      <Repeat size={16} aria-hidden="true"/><span><strong>{quick.previousLabel}</strong><small>{detail(yesterday)}</small></span></button>}
+    {favorites.map((recipe) => <button type="button" key={recipe.id} className="quick-chip" onClick={() => quick.onRepeat(meal.id, recipe.ingredients, 'favorite')}>
+      <Star size={16} aria-hidden="true"/><span><strong>{recipe.name.replace(/^[^:]+:\s*/, '')}</strong><small>{detail(recipe.ingredients)}</small></span></button>)}
+  </div>;
+}
+
+function MealActions({ meal, items, quick }) {
+  const favorite = matchingFavorite(quick.recipes, meal.id, items);
+  return <div className="meal-actions">
+    <button type="button" className="meal-action" aria-pressed={Boolean(favorite)} onClick={() => quick.onFavorite(meal.id, items, favorite)}>
+      <Star size={16} aria-hidden="true" fill={favorite ? 'currentColor' : 'none'}/>{favorite ? 'Favorita' : 'Favoritar'}</button>
+    {quick.canCopy && <button type="button" className="meal-action" onClick={() => quick.onCopyToToday(meal.id, items)}><CopyPlus size={16} aria-hidden="true"/>Copiar para hoje</button>}
+  </div>;
+}
+
+function MealList({ entries, onAdd, onEdit, onRemove, simple, quick }) {
   return <section className="meals" aria-labelledby="meal-title"><h2 id="meal-title">Refeições</h2>
     <div className="meal-list">{meals.map((meal) => {
       const items = entries.filter((entry) => entry.meal === meal.id);
@@ -74,6 +100,7 @@ function MealList({ entries, onAdd, onEdit, onRemove, simple }) {
             <button className="icon-button remove" onClick={() => onRemove(entry)} aria-label={`Remover ${entry.name}`}><Trash2 size={16}/></button>
           </li>;
         })}</ul>}
+        {quick && (items.length ? <MealActions meal={meal} items={items} quick={quick}/> : <QuickRepeat meal={meal} quick={quick} simple={simple}/>)}
       </article>;
     })}</div>
   </section>;
@@ -100,7 +127,7 @@ function dateLine(date, today) {
 }
 const titlesWithDate = { Hoje: 1, Ontem: 1, Amanhã: 1 };
 
-export function Diary({ simple, date, today, day, goal, onDate, onAdd, onEdit, onRemove, onVision, onWater, onDiet, energyPanel, dietChoices, baseline, onHydrationSettings }) {
+export function Diary({ simple, date, today, day, goal, onDate, onAdd, onEdit, onRemove, onVision, onWater, onDiet, energyPanel, dietChoices, baseline, onHydrationSettings, quick }) {
   return <>
     <header className="intro diary-intro">
       <div><div className="date-label"><CalendarDays size={15}/>{dateLine(date, today)}</div><h1>{dayTitle(date, today)}</h1></div>
@@ -115,7 +142,7 @@ export function Diary({ simple, date, today, day, goal, onDate, onAdd, onEdit, o
         {simple ? <DayScore day={day} goal={goal}/> : <Summary entries={day.entries} goal={goal.kcal} proteinGoal={goal.protein}/>}
         {energyPanel}
         {dietChoices}
-        <MealList entries={day.entries} onAdd={onAdd} onEdit={onEdit} onRemove={onRemove} simple={simple}/>
+        <MealList entries={day.entries} onAdd={onAdd} onEdit={onEdit} onRemove={onRemove} simple={simple} quick={quick}/>
       </div>
       <aside className="diary-aside" aria-label="Captura e hidratação">
         <section className="vision-card panel">
@@ -130,7 +157,7 @@ export function Diary({ simple, date, today, day, goal, onDate, onAdd, onEdit, o
   </>;
 }
 
-export function History({ simple, today, days, goal, openDay }) {
+export function History({ simple, today, days, goal, openDay, weightPanel, onReport }) {
   const recorded = Object.entries(days).filter(([, value]) => value.entries.length || value.water || value.workouts?.length).sort(([a], [b]) => b.localeCompare(a));
   const lastWeek = Array.from({ length: 7 }, (_, index) => {
     const date = advance(fromKey(today), index - 6);
@@ -139,7 +166,8 @@ export function History({ simple, today, days, goal, openDay }) {
   });
   // Headroom above the reference keeps its line inside the chart.
   const max = Math.max(goal.kcal * 1.25, ...lastWeek.map((day) => day.energy));
-  return <><header className="intro section-intro"><div><h1>Histórico</h1><p>Consulte seus registros e acompanhe sua evolução.</p></div></header>
+  return <><header className="intro section-intro"><div><h1>Histórico</h1><p>Consulte seus registros e acompanhe sua evolução.</p></div>
+    <button type="button" className="button secondary" onClick={onReport}><FileText size={18} aria-hidden="true"/> Relatório para o nutricionista</button></header>
     {recorded.length ? <>
       {simple ? <Garden days={days} goal={goal} today={today} openDay={openDay}/> : <>
       <section className="panel chart" aria-labelledby="chart-title">
@@ -156,10 +184,12 @@ export function History({ simple, today, days, goal, openDay }) {
       </section>
       <WeeklyAverages days={days} goal={goal} today={today}/>
       </>}
+      {weightPanel}
       <section className="record-list"><h2>Dias registrados</h2>{recorded.map(([key, day]) => <button key={key} className="record panel" onClick={() => openDay(key)}>
         <span className="record-main"><strong>{shortDay(key)}</strong><small>{day.entries.length} {day.entries.length === 1 ? 'alimento' : 'alimentos'} · {day.water} {day.water === 1 ? 'copo' : 'copos'}{day.workouts?.length ? ` · ${day.workouts.length} ${day.workouts.length === 1 ? 'treino' : 'treinos'}` : ''}</small>
           {!simple && goal.kcal ? <span className="record-bar" aria-hidden="true"><i style={{ width: `${Math.min(100, totals(day.entries).kcal / goal.kcal * 100)}%` }}/></span> : null}</span>
         <span className="record-value">{simple ? null : <>{integer.format(totals(day.entries).kcal)}<small> kcal</small></>}<ChevronRight size={17} aria-hidden="true"/></span></button>)}</section>
     </> : <div className="empty panel"><FoodIcon name="history" size={38}/><h2>Seu histórico começa aqui</h2><p>Os registros do diário aparecem aqui conforme você adiciona refeições, água ou treinos.</p><button className="button primary" onClick={() => openDay(today)}><RotateCcw size={17}/> Abrir diário de hoje</button></div>}
+    {!recorded.length && weightPanel}
   </>;
 }

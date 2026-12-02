@@ -1,8 +1,12 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Activity as ActivityIcon, BookOpen, CalendarDays, ChevronRight, CircleHelp, Cloud, Download, LayoutGrid, Moon, Plus, Settings, Sun, SunMoon, Upload, WifiOff, X } from 'lucide-react';
+import { Activity as ActivityIcon, BookOpen, CalendarDays, ChevronRight, CircleHelp, Cloud, FileText, Download, LayoutGrid, Moon, Plus, Settings, Sun, SunMoon, Upload, WifiOff, X } from 'lucide-react';
 import { defaults, emptyDay, mealForTime, toKey } from './data.js';
 import { loadState, loadSyncMeta, onExternalChange, saveState, saveSyncMeta } from './storage.js';
 import { createSync } from './sync.js';
+import { copyableItems, newFavorite, previousDay } from './meals.js';
+import { WeightForm, WeightPanel } from './Body.jsx';
+import { weightPoints } from './body.js';
+import Report from './Report.jsx';
 import { cloudAvailable, maybeSignedIn, onAuthChange, recordConsent, remote, signOut } from './cloud.js';
 import Account, { clearPendingConsent, consentVersion, pendingConsent } from './Account.jsx';
 import { FoodIcon, Mark } from './Icons.jsx';
@@ -146,6 +150,12 @@ function DataBackup({ onExport, onRestore, synced }) {
 }
 
 const titles = { diary: 'Meu diário', history: 'Histórico alimentar', recipes: 'Minhas receitas', scale: 'Ferramentas', activity: 'Minha atividade', diet: 'Minha dieta' };
+
+function productRecord(food, measures) {
+  const { meal, grams, nutritionMissing, entryId, updatedAt, ...product } = food;
+  for (const key of nutritionMissing || []) product[key] = '';
+  return measures?.length ? { ...product, measures } : product;
+}
 
 function recentFoods(days) {
   const entries = Object.keys(days).sort().reverse().flatMap((key) => [...days[key].entries].reverse());
@@ -305,6 +315,7 @@ const accountItem = { id: 'account', label: 'Conta e sincronização', icon: Clo
 const moreItems = [
   { id: 'recipes', label: 'Receitas', hint: 'Combinações que você costuma preparar', art: 'recipe' },
   { id: 'diet', label: 'Minha dieta', hint: 'Plano do nutricionista e cardápio', icon: BookOpen },
+  { id: 'report', label: 'Relatório para o nutricionista', hint: 'PDF ou texto com a sua semana', icon: FileText },
   { id: 'vision', label: 'Foto do alimento', hint: 'Frutas e verduras inteiras', art: 'vision' },
   { id: 'scale', label: 'Balança', hint: 'Pese vários ingredientes no mesmo pote', art: 'scale' },
   { id: 'settings', label: 'Configurações', hint: 'Metas, aparência, lembretes e backup', icon: Settings },
@@ -591,13 +602,17 @@ export default function App({ initialState }) {
     showModal({ type: 'editor', date, ...options });
   }
 
-  function saveFood(food, keepOpen = false) {
+  function saveFood(food, keepOpen = false, measures) {
     const entryId = modal.entry?.entryId || crypto.randomUUID();
     const stamped = { ...food, entryId, updatedAt: Date.now() };
-    updateDay(modal.date, (current) => {
-      const entries = modal.entry ? current.entries.map((item) => item.entryId === entryId ? stamped : item) :
-        [...current.entries, stamped];
-      return { ...current, entries };
+    const key = modal.date;
+    commit((current) => {
+      const logged = current.days[key] || emptyDay();
+      const entries = modal.entry ? logged.entries.map((item) => item.entryId === entryId ? stamped : item) :
+        [...logged.entries, stamped];
+      const next = { ...current, days: { ...current.days, [key]: { ...logged, entries } } };
+      // A packaged product is remembered by its barcode, with any value completed from the label.
+      return food.barcode ? { ...next, products: { ...current.products, [food.barcode]: productRecord(food, measures) } } : next;
     });
     modal.afterSave?.();
     if (!keepOpen) {
@@ -613,6 +628,35 @@ export default function App({ initialState }) {
     setModal(null);
     notify(message);
   }
+
+  // Adds copies of entries to a day, with an undo that removes exactly those copies.
+  function addCopies(key, mealId, items, message) {
+    const updatedAt = Date.now();
+    const copies = copyableItems(items).map((item) => ({ ...item, meal: mealId, entryId: crypto.randomUUID(), updatedAt }));
+    const ids = new Set(copies.map((item) => item.entryId));
+    updateDay(key, (current) => ({ ...current, entries: [...current.entries, ...copies] }));
+    notify(message, () => updateDay(key, (current) => ({ ...current, entries: current.entries.filter((item) => !ids.has(item.entryId)) })));
+  }
+
+  const quick = {
+    previous: state.days[previousDay(date)],
+    previousLabel: date === today ? 'Igual a ontem' : 'Igual ao dia anterior',
+    recipes: state.recipes,
+    canCopy: date !== today,
+    onRepeat: (mealId, items, kind) => addCopies(date, mealId, items,
+      `${items.length} ${items.length === 1 ? 'alimento registrado' : 'alimentos registrados'}${kind === 'favorite' ? ' da favorita' : ''}.`),
+    onCopyToToday: (mealId, items) => addCopies(today, mealId, items, `${items.length} ${items.length === 1 ? 'alimento copiado' : 'alimentos copiados'} para hoje.`),
+    onFavorite: (mealId, items, existing) => {
+      if (existing) {
+        commit((current) => ({ ...current, recipes: current.recipes.filter((recipe) => recipe.id !== existing.id) }));
+        notify('Removida das favoritas.', () => commit((current) => ({ ...current, recipes: [...current.recipes, existing] })));
+        return;
+      }
+      const favorite = newFavorite(mealId, items);
+      commit((current) => ({ ...current, recipes: [...current.recipes, favorite] }));
+      notify('Salva nas favoritas. Ela aparece como atalho nesta refeição.');
+    },
+  };
 
   function saveRecipeToDay(recipe, meal) {
     saveEntriesToDay(recipe.ingredients.map((item) => ({ ...item, meal })), 'Receita registrada.');
@@ -637,6 +681,21 @@ export default function App({ initialState }) {
       if (!entries.some((item) => item.entryId === entry.entryId)) entries.splice(index, 0, entry);
       return { ...current, entries };
     }));
+  }
+
+  function saveWeight(key, kg) {
+    commit((current) => {
+      const logged = { ...(current.days[key] || emptyDay()) };
+      if (kg === null) delete logged.bodyWeight;
+      else logged.bodyWeight = kg;
+      const next = { ...current, days: { ...current.days, [key]: logged } };
+      // The newest weighing also feeds the workout estimates and the profile.
+      const latest = weightPoints(next.days).at(-1);
+      if (!latest || latest.key !== key || kg === null) return next;
+      return { ...next, activitySettings: { ...next.activitySettings, weightKg: kg }, profile: next.profile ? { ...next.profile, weightKg: kg } : next.profile };
+    });
+    setModal(null);
+    notify(kg === null ? 'Pesagem apagada.' : 'Peso registrado.');
   }
 
   function saveWorkout(workout) {
@@ -681,6 +740,8 @@ export default function App({ initialState }) {
     help: 'Ajuda e instalação',
     workout: modal?.activity?.label,
     baseline: 'Gasto de referência',
+    weight: 'Registrar peso',
+    report: 'Relatório para o nutricionista',
     plannedMeal: modal?.option?.name,
     onboarding: state.profile ? 'Perfil e referências' : 'Boas-vindas ao GRAMA',
     more: 'Mais opções',
@@ -690,12 +751,13 @@ export default function App({ initialState }) {
   return <>
     <Shell page={page} theme={theme} online={online} onNavigate={navigate} toggleTheme={toggleTheme} onSettings={() => showModal({ type: 'settings' })} onHelp={() => showModal({ type: 'help' })}>
       {storageError && <p className="feedback" role="alert">O navegador não conseguiu gravar os dados. Os registros desta sessão podem ser perdidos ao fechar o app.</p>}
-      {page === 'diary' && <Diary simple={simple} date={date} today={today} day={day} goal={state.goal || defaults.goal} onDate={setDate} onDiet={() => navigate('diet')} onAdd={(meal) => editFood({ meal })} onEdit={(entry) => editFood({ entry })} onRemove={removeFood} onVision={() => navigate('vision')} onWater={logWater} baseline={baseline} onHydrationSettings={() => showModal({ type: 'settings', hydrationOpen: true })}
+      {page === 'diary' && <Diary quick={quick} simple={simple} date={date} today={today} day={day} goal={state.goal || defaults.goal} onDate={setDate} onDiet={() => navigate('diet')} onAdd={(meal) => editFood({ meal })} onEdit={(entry) => editFood({ entry })} onRemove={removeFood} onVision={() => navigate('vision')} onWater={logWater} baseline={baseline} onHydrationSettings={() => showModal({ type: 'settings', hydrationOpen: true })}
         dietChoices={<DietChoices options={dietMenu} date={date} onDiet={() => navigate('diet')}
           onChoose={(option) => showModal({ type: 'plannedMeal', date, option })}/>}
         energyPanel={!simple && (day.workouts?.length || baseline) ? <EnergyBalance day={day} baseline={baseline} onSettings={openBaseline} onActivity={() => navigate('activity')}/> : null}/>}
       {page === 'diet' && <DietPage onBack={() => navigate('diary')} onNotice={notify} online={online}/>}
-      {page === 'history' && <History simple={simple} today={today} days={state.days} goal={state.goal} openDay={openDay}/>}
+      {page === 'history' && <History simple={simple} today={today} days={state.days} goal={state.goal} openDay={openDay} onReport={() => showModal({ type: 'report' })}
+        weightPanel={<WeightPanel days={state.days} today={today} simple={simple} goal={state.goal} objective={state.profile?.objective} onLog={(key) => showModal({ type: 'weight', date: key })}/>}/>}
       {page === 'recipes' && <Recipes recipes={state.recipes} onAdd={() => showModal({ type: 'recipe' })} onEdit={(recipe) => showModal({ type: 'recipe', recipe })} onUse={(recipe) => showModal({ type: 'useRecipe', recipe, date })}/>}
       {page === 'activity' && <ActivityPage date={date} today={today} day={day} baseline={baseline} onDate={setDate}
         onAdd={(activity) => showModal({ type: 'workout', activity, date })}
@@ -707,7 +769,7 @@ export default function App({ initialState }) {
     {notice && <div className="toast"><span role="status">{notice.message}</span>{notice.undo && <button onClick={() => { notice.undo(); notify('Registro restaurado.'); }}>Desfazer</button>}<button className="icon-button" aria-label="Dispensar aviso" onClick={() => setNotice(null)}><X size={17}/></button></div>}
     {modal && <Modal key={modal.type} title={modalTitles[modal.type]} onClose={close} variant={modal.type === 'editor' ? 'registration-dialog' : modal.type === 'plannedMeal' ? 'planned-meal-dialog' : null}>
       {modal.type === 'editor' && <Registration date={modal.date} meal={modal.meal} entry={modal.entry} prefilled={modal.prefilled} grams={modal.grams}
-        initialMode={modal.initialMode} recent={recent} recipes={state.recipes} onSave={saveFood} onSaveRecipe={saveRecipeToDay} allowAnother={!modal.entry && !modal.afterSave}/>}
+        initialMode={modal.initialMode} recent={recent} recipes={state.recipes} products={state.products} onSave={saveFood} onSaveRecipe={saveRecipeToDay} allowAnother={!modal.entry && !modal.afterSave}/>}
       {modal.type === 'recipe' && <RecipeForm recipe={modal.recipe} onSave={(recipe) => {
         commit((current) => ({ ...current, recipes: modal.recipe ? current.recipes.map((item) => item.id === recipe.id ? recipe : item) : [...current.recipes, recipe] }));
         close();
@@ -727,13 +789,15 @@ export default function App({ initialState }) {
         onDeleted={() => { close(); notify('Conta excluída. Os registros deste aparelho foram mantidos.'); }}
         onPasswordSaved={() => { setRecovery(false); notify('Nova senha salva.'); }}/>}
       {modal.type === 'more' && <MoreMenu accountHint={user ? user.email : 'Guarde o diário na nuvem e use em outros aparelhos'} onPick={(route) => {
-        if (route === 'settings' || route === 'help' || route === 'account') showModal({ type: route });
+        if (['settings', 'help', 'account', 'report'].includes(route)) showModal({ type: route });
         else navigate(route);
       }}/>}
       {modal.type === 'plannedMeal' && <PlannedMealForm option={modal.option} date={modal.date}
-        onSave={(items) => saveEntriesToDay(items, 'Alimentos da dieta registrados.')}/>}
+        onSave={(items) => saveEntriesToDay(items.map((item) => ({ ...item, fromPlan: true })), 'Alimentos da dieta registrados.')}/>}
       {modal.type === 'workout' && <WorkoutForm activity={modal.activity} workout={modal.workout} date={modal.date}
         weightKg={state.activitySettings?.weightKg} onSave={saveWorkout}/>}
+      {modal.type === 'report' && <Report state={state} today={today}/>}
+      {modal.type === 'weight' && <WeightForm date={modal.date} today={today} days={state.days} onSave={saveWeight}/>}
       {modal.type === 'baseline' && <BaselineForm baseline={baseline} onSave={(baselineKcal) => {
         commit((current) => ({ ...current, activitySettings: { ...current.activitySettings, baselineKcal } }));
         close();

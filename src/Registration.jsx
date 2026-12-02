@@ -1,17 +1,19 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ChevronDown, ChevronLeft, Minus, Plus, Search } from 'lucide-react';
+import { ChevronDown, ChevronLeft, Minus, Plus, ScanBarcode, Search } from 'lucide-react';
 import { fromKey, integer, longDate, meals, normalize, number, nutrients, quantityFields, totals } from './data.js';
 import { commonFoods, entryFields, findFood, searchCatalog, sources } from './catalog.js';
 import { FoodIcon } from './Icons.jsx';
 import { Vision } from './Tools.jsx';
 import ScalePhoto from './ScalePhoto.jsx';
+import BarcodeLookup from './Barcode.jsx';
 import { gramText, parseGrams } from './weight.js';
 
 const labels = { kcal: 'Energia (kcal)', ...Object.fromEntries(nutrients.map((item) => [item.key, item.short + ' (g)'])) };
 const portions = [50, 100, 150, 200];
 const modes = [
   { id: 'search', name: 'Buscar', icon: <Search size={18}/> },
-  { id: 'photo', name: 'Por foto', icon: <FoodIcon name="vision" size={18}/> },
+  { id: 'barcode', name: 'Código', icon: <ScanBarcode size={18}/> },
+  { id: 'photo', name: 'Foto', icon: <FoodIcon name="vision" size={18}/> },
   { id: 'recipes', name: 'Receitas', icon: <FoodIcon name="recipe" size={18}/> },
 ];
 
@@ -107,7 +109,8 @@ function Portion({ entry, food, setFood, weight, setWeight, photoSuggestion, onB
   }} onSubmit={confirm}>
     <div className="chosen-food">
       <div><h3 ref={heading} tabIndex={-1}>{food.name.trim() || 'Alimento próprio'}</h3>
-      <p>{photoSuggestion ? 'Sugestão da foto. Confira o alimento.' : custom ? 'Alimento inserido manualmente' : `Informação nutricional: ${food.source === 'IBGE' ? 'IBGE, POF 2008–2009' : 'TACO, 4ª edição'}`}</p></div>
+      <p>{photoSuggestion ? 'Sugestão da foto. Confira o alimento.' : food.barcode && custom ? `Código ${food.barcode} · valores do rótulo` : custom ? 'Alimento inserido manualmente'
+        : food.source === 'OFF' ? 'Open Food Facts · confira com o rótulo' : food.source === 'label' ? `Código ${food.barcode} · valores do rótulo` : `Informação nutricional: ${food.source === 'IBGE' ? 'IBGE, POF 2008–2009' : 'TACO, 4ª edição'}`}</p></div>
       {onBack && <button type="button" className="button text-button" onClick={onBack}><ChevronLeft size={16}/> Trocar</button>}
     </div>
     {custom && nameField}
@@ -124,7 +127,7 @@ function Portion({ entry, food, setFood, weight, setWeight, photoSuggestion, onB
           <button type="button" className="icon-button" aria-label="Mais meia medida" disabled={count >= 20} onClick={() => useMeasure(measure, count + 0.5)}><Plus size={17}/></button>
         </div>}
       </div>}
-      {measures.length > 0 && <p className="small muted measure-note">Medidas referidas na Pesquisa de Orçamentos Familiares do IBGE. Para mais precisão, pese o alimento.</p>}
+      {measures.length > 0 && <p className="small muted measure-note">{food.barcode ? 'Porção informada na embalagem.' : 'Medidas referidas na Pesquisa de Orçamentos Familiares do IBGE. Para mais precisão, pese o alimento.'}</p>}
       <label htmlFor="portion-grams">Quantidade (g)</label>
       <div className="portion-input">
         <input id="portion-grams" ref={weightInput} type="text" inputMode="decimal" value={weight} maxLength={12} placeholder="Ex.: 125,5"
@@ -143,11 +146,11 @@ function Portion({ entry, food, setFood, weight, setWeight, photoSuggestion, onB
         {food.sodium != null && `Sódio ${integer.format(food.sodium * grams / 100)} mg`}</p>}
     </div>}
     <details className="registration-details">
-      <summary><ChevronDown size={17} aria-hidden="true"/>{custom ? 'Preencher informação nutricional' : 'Editar nome ou valores nutricionais'}</summary>
+      <summary><ChevronDown size={17} aria-hidden="true"/>{custom ? 'Preencher informação nutricional' : missing.length ? 'Completar valores do rótulo' : 'Editar nome ou valores nutricionais'}</summary>
       {!custom && nameField}
-      <p className="small muted">{custom ? 'Se souber, preencha os valores por 100 g. Campos vazios não entram no total.' : 'Valores por 100 g. Consulte o rótulo ou sua fonte nutricional.'}</p>
+      <p className="small muted">{food.barcode ? 'Valores por 100 g (ou 100 mL), como na coluna “100 g” da tabela nutricional. Campos vazios não entram no total.' : custom ? 'Se souber, preencha os valores por 100 g. Campos vazios não entram no total.' : 'Valores por 100 g. Consulte o rótulo ou sua fonte nutricional.'}</p>
       <div className="nutrition-fields">{quantityFields.map((key) => <label key={key}>{labels[key]}<input type="number" min="0" max={key === 'kcal' ? 1000 : 100}
-        required={!custom} step="any" inputMode="decimal" value={food[key] ?? ''} onChange={(event) => setFood({ ...food, [key]: event.target.value })}/></label>)}</div>
+        required={!custom && !food.barcode} step="any" inputMode="decimal" value={food[key] ?? ''} onChange={(event) => setFood({ ...food, [key]: event.target.value })}/></label>)}</div>
     </details>
     <div className="registration-footer">
       <button className="button primary" type="submit">{entry ? 'Salvar alterações' : 'Confirmar alimento'}</button>
@@ -174,7 +177,7 @@ function createDraft(item) {
   return draft;
 }
 
-export default function Registration({ date, meal, entry, prefilled, grams, initialMode, recent, recipes, onSave, onSaveRecipe, allowAnother }) {
+export default function Registration({ date, meal, entry, prefilled, grams, initialMode, recent, recipes, products, onSave, onSaveRecipe, allowAnother }) {
   const [selectedMeal, setMeal] = useState(entry?.meal || meal || 'breakfast');
   const [mode, setMode] = useState(initialMode || 'search');
   const [food, setFood] = useState(() => createDraft(entry || prefilled));
@@ -219,7 +222,7 @@ export default function Registration({ date, meal, entry, prefilled, grams, init
   }
 
   function save(item, another) {
-    onSave({ ...item, meal: selectedMeal }, another);
+    onSave({ ...item, meal: selectedMeal }, another, food?.measures);
     if (!another) return;
     setSavedLabel(item.name + ' registrado.');
     setCaptureSession((value) => value + 1);
@@ -248,6 +251,8 @@ export default function Registration({ date, meal, entry, prefilled, grams, init
     </div>}
     {photoOpened && <div hidden={!!food || mode !== 'photo'}><Vision key={captureSession} onFood={(item) => select(item, undefined, true)}
       onSearch={() => { showMode('search'); requestAnimationFrame(() => modeButtons.current.search?.focus()); }}/></div>}
+    {!food && mode === 'barcode' && <BarcodeLookup key={captureSession} products={products}
+      onFood={(item) => select(item, item.measures?.[0]?.grams)} onCreate={(code) => select({ name: '', barcode: code, source: 'label' })}/>}
     {!food && mode === 'recipes' && <div className="registration-search">
       <label>Buscar receita<span className="input-icon"><Search size={18}/><input type="search" value={recipeQuery} placeholder="Nome da receita" onChange={(event) => setRecipeQuery(event.target.value)}/></span></label>
       {availableRecipes.length ? availableRecipes.map((recipe) => <button key={recipe.id} className="food-option" onClick={() => onSaveRecipe(recipe, selectedMeal)}>

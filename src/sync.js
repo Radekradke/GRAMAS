@@ -2,7 +2,7 @@
 // A record is a day of the diary ("day:2026-12-02") or a shared setting ("meta:goal").
 // Conflicts resolve per record: the most recent change wins.
 
-const metaKeys = ['recipes', 'goal', 'profile', 'activitySettings'];
+const metaKeys = ['recipes', 'goal', 'profile', 'activitySettings', 'products'];
 const dayPrefix = 'day:';
 const metaPrefix = 'meta:';
 // Rows written at the same moment can commit out of order, so each pull re-reads a short overlap.
@@ -54,6 +54,8 @@ export function mergeFirstLink(id, local, remote) {
     for (const recipe of remote) recipes.set(recipe.id, recipe);
     return [...recipes.values()];
   }
+  // Packaged products are keyed by barcode; both sides are kept and the cloud copy wins on the same code.
+  if (id === metaPrefix + 'products') return { ...local, ...remote };
   return remote;
 }
 

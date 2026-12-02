@@ -23,6 +23,22 @@ No primeiro acesso, o GRAMA pergunta como a pessoa prefere acompanhar o dia, qua
 
 O app é local-first: funciona sem conta e offline. Em **Mais → Conta e sincronização**, a pessoa pode entrar com Google ou com e-mail e senha. O diário passa a ser sincronizado com o Supabase (plano gratuito), com uma linha por dia e por configuração, e em caso de conflito vale a alteração mais recente. No primeiro login, o que já estava no aparelho é unido ao que está na conta. Antes de criar a conta, o app pede consentimento específico para dados de saúde (LGPD). A conta pode ser excluída no próprio app, e a política fica em `/privacidade.html`. Configuração passo a passo em [`supabase/README.md`](supabase/README.md). Sem as variáveis `VITE_SUPABASE_*` na build, a opção não aparece.
 
+## Código de barras
+
+No registro, a aba **Código** abre a câmera e lê códigos EAN-13, EAN-8 e UPC. No iPhone, a leitura usa ZXing compilado em WebAssembly (`public/vision/barcode/`), que roda no aparelho e fica em cache para uso offline. No Android e no Chrome, usa o leitor nativo do navegador. Também é possível fotografar o código ou digitar os números. Os dados do rótulo vêm do [Open Food Facts](https://world.openfoodfacts.org), uma base aberta com muitos produtos brasileiros. A porção da embalagem já vem preenchida. Quando o produto não existe na base, a pessoa cadastra os valores da tabela nutricional. Todo produto registrado fica salvo pelo código, sincroniza com a conta e funciona offline na próxima leitura.
+
+## Repetir refeições e favoritas
+
+Uma refeição vazia mostra atalhos de um toque: **Igual a ontem** (o que foi comido na mesma refeição do dia anterior) e as favoritas daquela refeição. Uma refeição com alimentos pode ser marcada como **Favorita** e, num dia passado, **Copiada para hoje**. Toda cópia pode ser desfeita no aviso. As favoritas também aparecem em Receitas.
+
+## Peso e tendência
+
+No Histórico, **Peso** registra pesagens por dia e mostra 12 semanas com a média móvel de 7 dias e, no modo detalhado, a energia média de cada semana. A tendência em kg por semana é uma regressão linear das últimas 4 semanas e só aparece com pelo menos 3 pesagens em 10 dias. Ela é comparada com o objetivo do perfil. A pesagem mais recente atualiza o peso usado nos treinos e no perfil.
+
+## Relatório para o nutricionista
+
+Em **Histórico → Relatório para o nutricionista** (ou em Mais), a pessoa escolhe 7, 14 ou 30 dias. O relatório traz: médias de energia, macronutrientes e fibras com as metas, a distribuição da energia, água e dias na meta, treinos, peso e tendência, a adesão ao plano, uma tabela dia a dia e os alimentos mais frequentes. A adesão conta as refeições registradas pelas opções da dieta. Ele pode ser compartilhado como PDF (gerado no aparelho com jsPDF) ou como texto pronto para WhatsApp.
+
 ## Lembretes
 
 Em **Configurações → Lembretes**, a pessoa escolhe os horários do café da manhã, do almoço e do jantar, e recebe lembretes de água a cada duas horas dentro da janela de hidratação. As notificações usam Web Push e um servidor gratuito no Cloudflare Workers, descrito em [`push/README.md`](push/README.md). Sem esse servidor configurado na build, a seção não aparece.

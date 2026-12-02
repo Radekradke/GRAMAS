@@ -849,3 +849,83 @@ input[type=search]::-webkit-search-cancel-button { filter:grayscale(1) brightnes
 @media (prefers-reduced-motion: reduce) { .spin { animation:none; } }
 .code-input { font-size:22px !important; letter-spacing:.3em; font-variant-numeric:tabular-nums; text-align:center; }
 .account-panel .actions .button { flex:1 1 auto; }
+
+/* Barcode */
+.barcode { display:grid; gap:12px; }
+.barcode-camera { position:relative; overflow:hidden; border-radius:16px; background:#0d100a; aspect-ratio:4 / 3; max-height:46vh; width:100%; }
+.barcode-camera video { width:100%; height:100%; object-fit:cover; display:block; }
+.barcode-frame { position:absolute; inset:0; display:grid; place-items:center; pointer-events:none; }
+.barcode-frame i { width:78%; height:34%; border-radius:14px; border:3px solid var(--sun-300, #ffd23f); box-shadow:0 0 0 999px #0000005c; position:relative; }
+.barcode-frame i::after { content:""; position:absolute; left:8%; right:8%; top:50%; height:2px; background:#ff5a3c; box-shadow:0 0 8px #ff5a3c; animation:scanline 1.8s ease-in-out infinite alternate; }
+@keyframes scanline { from { transform:translateY(-34px); } to { transform:translateY(34px); } }
+@media (prefers-reduced-motion: reduce) { .barcode-frame i::after { animation:none; } }
+.barcode-hint { position:absolute; left:12px; right:12px; bottom:10px; margin:0; text-align:center; color:#fff; font-size:14px; font-weight:620; text-shadow:0 1px 3px #000c; }
+.barcode-manual { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px; align-items:end; }
+.barcode-manual .button { min-width:48px; padding-inline:12px; }
+.barcode-result { display:grid; grid-template-columns:auto minmax(0,1fr); gap:10px 12px; padding:14px; border-radius:14px; background:var(--tint); color:var(--tint-ink); }
+.barcode-result p { margin:2px 0 0; }
+.barcode-result > .button, .barcode-result > .actions { grid-column:1 / -1; }
+.barcode-result .small.muted { color:var(--tint-ink); opacity:.85; }
+.barcode-credit { margin:0; }
+.barcode .text-button { justify-self:center; }
+
+/* Repeat meals and favorites */
+.meal-quick { display:flex; gap:8px; overflow-x:auto; padding:0 15px 12px; scrollbar-width:none; scroll-snap-type:x proximity; }
+.meal-quick::-webkit-scrollbar { display:none; }
+.quick-chip { flex:none; max-width:240px; min-height:48px; display:flex; align-items:center; gap:9px; padding:7px 13px 7px 11px; border:1px solid var(--rule); border-radius:12px; background:var(--paper); color:var(--ink); text-align:left; scroll-snap-align:start; }
+.quick-chip:hover { background:var(--soft); }
+.quick-chip svg { flex:none; color:var(--brand); }
+.quick-chip span { min-width:0; }
+.quick-chip strong { display:block; font-size:14px; font-weight:680; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.quick-chip small { display:block; font-size:12.5px; color:var(--muted); }
+.meal-actions { display:flex; flex-wrap:wrap; gap:4px; padding:0 9px 8px; }
+.meal-action { min-height:44px; display:inline-flex; align-items:center; gap:7px; padding:6px 10px; border:0; border-radius:10px; background:none; color:var(--muted); font-size:14px; font-weight:650; }
+.meal-action:hover { background:var(--soft); color:var(--ink); }
+.meal-action[aria-pressed=true] { color:var(--brand); }
+.meal-action[aria-pressed=true] svg { color:#d79a00; }
+:root[data-theme=dark] .meal-action[aria-pressed=true] svg { color:var(--focus); }
+
+/* Body weight */
+.weight-panel { display:grid; gap:12px; padding:16px; margin-top:16px; }
+.weight-head { display:flex; justify-content:space-between; align-items:center; gap:12px; }
+.weight-head h2 { margin:0; }
+.weight-head .button { flex:none; }
+.weight-now { margin:-4px 0 0; display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 10px; }
+.weight-now strong { white-space:nowrap; }
+.weight-now strong { font:680 30px/1 var(--display); letter-spacing:-.03em; }
+.weight-now small { color:var(--muted); font-size:13px; }
+.weight-chart { margin:0; display:grid; gap:6px; }
+.weight-chart svg { width:100%; height:auto; overflow:visible; }
+.weight-grid line { stroke:var(--line); stroke-width:1; }
+.weight-grid text, .weight-axis { fill:var(--muted); font-size:10.5px; font-family:var(--body); }
+.weight-line { fill:none; stroke:var(--brand); stroke-width:2.6; stroke-linecap:round; stroke-linejoin:round; }
+.weight-dot { fill:var(--surface); stroke:var(--grass-soft); stroke-width:1.6; }
+.weight-energy { fill:var(--sun-300, #ffd86b); opacity:.75; }
+.weight-energy-goal { stroke:var(--muted); stroke-dasharray:3 3; stroke-width:1; }
+.weight-legend { display:flex; flex-wrap:wrap; gap:4px 14px; font-size:12.5px; color:var(--muted); }
+.weight-legend span { display:inline-flex; align-items:center; gap:6px; }
+.weight-legend i { display:inline-block; }
+.legend-line { width:16px; height:3px; border-radius:2px; background:var(--brand); }
+.legend-dot { width:8px; height:8px; border-radius:50%; border:1.6px solid var(--grass-soft); }
+.legend-bar { width:10px; height:10px; border-radius:2px; background:var(--sun-300, #ffd86b); }
+.weight-stats { display:grid; grid-template-columns:repeat(auto-fit, minmax(140px, 1fr)); gap:10px; margin:0; }
+.weight-stats div { padding:10px 12px; border-radius:12px; background:var(--paper); border:1px solid var(--line); }
+.weight-stats dt { font-size:12.5px; color:var(--muted); font-weight:620; }
+.weight-stats dd { margin:4px 0 0; font:680 20px/1.15 var(--display); }
+.weight-stats dd small { font:500 13px/1.35 var(--body); color:var(--muted); }
+.weight-reading { margin:0; padding:10px 12px; border-radius:12px; font-size:14px; background:var(--soft); }
+.weight-reading.good { background:var(--tint); color:var(--tint-ink); }
+.weight-reading.warn { background:color-mix(in srgb, var(--danger) 14%, var(--surface)); }
+.weight-history { justify-self:start; }
+.weight-form .small svg { vertical-align:-2px; }
+
+/* Report for the nutritionist */
+.report-preview { display:grid; gap:8px; padding:14px; border-radius:14px; background:var(--paper); border:1px solid var(--line); }
+.report-preview h3 { margin:0; font-size:15px; }
+.report-preview dl { margin:0; display:grid; gap:8px; }
+.report-preview dl div { display:grid; gap:1px; }
+.report-preview dt { font-size:12.5px; color:var(--muted); font-weight:640; }
+.report-preview dd { margin:0; font-size:14.5px; line-height:1.4; }
+.report-actions { display:grid; gap:8px; }
+.report-actions .actions { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.report label small { font-weight:450; }
