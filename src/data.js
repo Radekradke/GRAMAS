@@ -5,6 +5,12 @@ export const meals = [
   { id: 'dinner', name: 'Jantar', icon: 'dinner' },
 ];
 
+// The meal a new entry most likely belongs to, from the time of day.
+export function mealForTime(date = new Date()) {
+  const minutes = date.getHours() * 60 + date.getMinutes();
+  return minutes < 630 ? 'breakfast' : minutes < 900 ? 'lunch' : minutes < 1110 ? 'snack' : 'dinner';
+}
+
 export const nutrients = [
   { key: 'protein', label: 'Proteínas', short: 'Proteína', tone: 'protein' },
   { key: 'carbs', label: 'Carboidratos', short: 'Carboidrato', tone: 'carbs' },

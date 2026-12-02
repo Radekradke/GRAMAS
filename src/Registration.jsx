@@ -118,6 +118,7 @@ function Portion({ entry, food, setFood, weight, setWeight, photoSuggestion, onB
           {measures.map((item, index) => <option key={item.label} value={index}>{item.label} ({number.format(item.grams)} g)</option>)}
         </select></label>
         {measure !== '' && <div className="measure-count" role="group" aria-label="Quantidade de medidas">
+          <span className="measure-count-label" aria-hidden="true">Quantas medidas</span>
           <button type="button" className="icon-button" aria-label="Menos meia medida" disabled={count <= 0.5} onClick={() => useMeasure(measure, count - 0.5)}><Minus size={17}/></button>
           <output aria-live="polite">{number.format(count)}</output>
           <button type="button" className="icon-button" aria-label="Mais meia medida" disabled={count >= 20} onClick={() => useMeasure(measure, count + 0.5)}><Plus size={17}/></button>
@@ -153,6 +154,16 @@ function Portion({ entry, food, setFood, weight, setWeight, photoSuggestion, onB
       {allowAnother && <button className="button text-button" type="submit" value="another"><Plus size={18}/> Salvar e adicionar outro</button>}
     </div>
   </form>;
+}
+
+// On a phone the keyboard covers half the sheet, so the search field moves up under the header.
+function raiseField(event) {
+  if (!matchMedia('(max-width:590px)').matches) return;
+  const field = event.currentTarget.closest('label');
+  const dialog = field.closest('dialog');
+  const header = dialog?.querySelector('.dialog-inner > header');
+  if (!dialog) return;
+  setTimeout(() => dialog.scrollTo({ top: field.offsetTop - (header?.offsetHeight || 0) - 8, behavior: 'smooth' }), 60);
 }
 
 function createDraft(item) {
@@ -230,7 +241,8 @@ export default function Registration({ date, meal, entry, prefilled, grams, init
       </div>}
     {!food && savedLabel && <p className="registration-saved" role="status">{savedLabel}</p>}
     {!food && mode === 'search' && <div className="registration-search">
-      <label>Buscar alimento<span className="input-icon"><Search size={18}/><input type="search" value={query} placeholder="Ex.: arroz, banana ou ovo" onChange={(event) => setQuery(event.target.value)}/></span></label>
+      <label className="registration-query">Buscar alimento<span className="input-icon"><Search size={18}/><input type="search" enterKeyHint="search" autoComplete="off" autoCorrect="off" spellCheck={false} value={query} placeholder="Ex.: arroz, feijão, pão de queijo"
+        onFocus={raiseField} onChange={(event) => setQuery(event.target.value)}/></span></label>
       <FoodList query={queryText} rawQuery={query} recent={recent} onSelect={select}/>
       <button type="button" className="button secondary" onClick={() => select({ name: query.trim() })}><Plus size={18}/> Criar alimento manualmente</button>
     </div>}

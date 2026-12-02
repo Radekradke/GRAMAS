@@ -35,13 +35,16 @@ O diário fica no IndexedDB. Dados de versões anteriores, gravados no `localSto
 
 | Elemento | Uso |
 | --- | --- |
-| Cores no tema claro | Papel `#f7f4ec`, superfície `#faf7f0`, texto `#10251a`, verde `#1c412c`, seleção `#e2e9c3` |
-| Cores no tema escuro | Papel `#161d17`, superfície `#1e2820`, texto `#f1eee2`, ação `#cfe4a7` |
+| Paleta | Laranja metalizado (cobre polido). Escala `--copper-50` a `--copper-900`, de `#fff4ea` a `#3d1a06`. O brilho metálico (`--metal`) é um gradiente de `#d9782f` a `#8f3a0b` com reflexo no alto, usado em botões principais, seleção, botão Registrar e ícone do app. |
+| Cores no tema claro | Papel `#f8f3ed`, superfície `#fffaf4`, texto `#241509`, ação `#a8460f`, seleção `#fbe3cf`, perigo `#a3261f`, grama `#3f6b2a` |
+| Cores no tema escuro | Papel `#15100c`, superfície `#1f1813`, texto `#f7ede4`, ação `#f4a061`, seleção `#4a2a14`, grama `#a8d08a` |
+| Cores de apoio | Água em azul-petróleo e o gramado do modo Simples em verde, para não confundir com a ação principal. Texto e controles passam do contraste AA (4,5:1). |
+| Tema | Segue o claro ou escuro do iPhone por padrão. Em Configurações dá para fixar Claro ou Escuro. |
 | Tipografia | Fraunces para títulos e números de destaque. DM Sans para controles, informações nutricionais e leitura. Fontes variáveis locais, com números tabulares onde disponíveis. |
 | Espaçamento | Escala de 4, 8, 12, 16, 20, 24 e 32 px. Controles principais com pelo menos 44 px de altura. |
 | Forma e material | Contornos semânticos de 1 px, raios de 8 a 17 px, sombreamento nos elementos sobrepostos, granulação leve sobre o papel e gravura botânica no resumo. |
 | Ícones | Lucide para navegação e controles. Ícones lineares próprios para captura, pesagem, energia, macros, refeições, água, receitas e histórico. |
-| Navegação | Barra inferior em telas menores e lateral no desktop. Captura central no celular. Áreas seguras do iPhone respeitadas. |
+| Navegação | Barra inferior em telas menores e lateral no desktop. No celular são 5 itens: Diário, Histórico, Registrar (central), Atividade e Mais. Painéis inferiores fecham arrastando para baixo. Áreas seguras do iPhone respeitadas. |
 | Componentes | Calendário semanal, formulário nativo, seleção de catálogo, resumo e gráfico nutricional, lista de refeições, modal responsivo, estado vazio e aviso com ação de desfazer. |
 | Estados | Foco visível, seleção, pressão, desativação, modo offline, carregamento do modelo e recuperação de falhas de imagem. Transições curtas e suporte a movimento reduzido. |
 

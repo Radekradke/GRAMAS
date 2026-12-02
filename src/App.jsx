@@ -1,6 +1,6 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Activity as ActivityIcon, CalendarDays, CircleHelp, Download, Moon, Settings, Sun, Upload, WifiOff, X } from 'lucide-react';
-import { defaults, emptyDay, toKey } from './data.js';
+import { Activity as ActivityIcon, BookOpen, CalendarDays, ChevronRight, CircleHelp, Download, LayoutGrid, Moon, Plus, Settings, Sun, SunMoon, Upload, WifiOff, X } from 'lucide-react';
+import { defaults, emptyDay, mealForTime, toKey } from './data.js';
 import { loadState, onExternalChange, saveState } from './storage.js';
 import { FoodIcon, Mark } from './Icons.jsx';
 import { Diary, History } from './Diary.jsx';
@@ -25,7 +25,14 @@ const sections = [
   { id: 'vision', label: 'Grama Vision', mobile: 'Capturar', art: 'vision' },
   { id: 'scale', label: 'Grama Scale', mobile: 'Balança', art: 'scale' },
 ];
-const mobileSections = ['diary', 'activity', 'vision', 'history', 'recipes', 'scale'].map((id) => sections.find((section) => section.id === id));
+// On the phone the bar keeps five targets: the register action sits in the middle, the tools live under Mais.
+const mobileSections = [
+  sections[0], sections[1],
+  { id: 'register', label: 'Registrar', icon: Plus },
+  sections[3],
+  { id: 'more', label: 'Mais', icon: LayoutGrid },
+];
+const morePages = ['recipes', 'scale', 'diet'];
 const backupDate = new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 let persistenceRequested = false;
 
@@ -149,7 +156,8 @@ function recentFoods(days) {
 
 function NavItem({ item, page, onNavigate, mobile = false }) {
   const Icon = item.icon;
-  return <button type="button" className={'nav-item nav-' + item.id} aria-current={page === item.id ? 'page' : undefined} aria-haspopup={item.id === 'vision' ? 'dialog' : undefined} onClick={() => onNavigate(item.id)}>
+  const current = page === item.id || (mobile && item.id === 'more' && morePages.includes(page));
+  return <button type="button" className={'nav-item nav-' + item.id} aria-current={current ? 'page' : undefined} aria-haspopup={['vision', 'register', 'more'].includes(item.id) ? 'dialog' : undefined} onClick={() => onNavigate(item.id)}>
     <span className="nav-symbol">{Icon ? <Icon size={22} strokeWidth={1.55}/> : <FoodIcon name={item.art}/>}</span>
     <span>{mobile ? item.mobile || item.label : item.label}</span>
   </button>;
@@ -192,8 +200,37 @@ function Shell({ page, onNavigate, theme, toggleTheme, onSettings, onHelp, onlin
   </>;
 }
 
+// Bottom sheets on the phone close with a downward drag from the top edge, as in iOS.
+function useSheetDrag(dialog, onClose) {
+  const drag = useRef(null);
+  const start = (event) => {
+    const element = dialog.current;
+    if (!matchMedia('(max-width:590px)').matches || element.scrollTop > 0 || event.target.closest('button,input,select,textarea,a')) return;
+    drag.current = { y: event.touches[0].clientY, dy: 0 };
+    element.style.transition = 'none';
+  };
+  const move = (event) => {
+    if (!drag.current) return;
+    drag.current.dy = Math.max(0, event.touches[0].clientY - drag.current.y);
+    dialog.current.style.transform = `translateY(${drag.current.dy}px)`;
+  };
+  const end = () => {
+    if (!drag.current) return;
+    const { dy } = drag.current;
+    drag.current = null;
+    const element = dialog.current;
+    element.style.transition = 'transform 200ms ease-out';
+    if (dy > 110) {
+      element.style.transform = 'translateY(100%)';
+      setTimeout(onClose, 160);
+    } else element.style.transform = '';
+  };
+  return { onTouchStart: start, onTouchMove: move, onTouchEnd: end, onTouchCancel: end };
+}
+
 function Modal({ title, children, onClose, variant }) {
   const dialog = useRef(null);
+  const drag = useSheetDrag(dialog, onClose);
   useEffect(() => {
     const element = dialog.current;
     element.showModal();
@@ -201,13 +238,13 @@ function Modal({ title, children, onClose, variant }) {
   }, []);
   return <dialog ref={dialog} className={variant ? 'dialog ' + variant : 'dialog'} aria-labelledby="dialog-title" onCancel={(event) => { event.preventDefault(); onClose(); }} onClick={(event) => { if (event.target === dialog.current) onClose(); }}>
     <div className="dialog-inner">
-      <header><h2 id="dialog-title">{title}</h2><button className="icon-button" aria-label="Fechar" autoFocus onClick={onClose}><X size={23}/></button></header>
+      <header {...drag}><span className="sheet-grabber" aria-hidden="true"/><h2 id="dialog-title">{title}</h2><button className="icon-button" aria-label="Fechar" autoFocus onClick={onClose}><X size={23}/></button></header>
       {children}
     </div>
   </dialog>;
 }
 
-function SettingsForm({ goal, mode: initialMode, theme, toggleTheme, onSave, onHelp, onProfile, hydrationOpen }) {
+function SettingsForm({ goal, mode: initialMode, themePreference, onTheme, onSave, onHelp, onProfile, hydrationOpen }) {
   const [mode, setMode] = useState(initialMode);
   const [kcal, setKcal] = useState(goal.kcal);
   const [protein, setProtein] = useState(goal.protein ?? '');
@@ -231,7 +268,10 @@ function SettingsForm({ goal, mode: initialMode, theme, toggleTheme, onSave, onH
     }
     onSave({ ...goal, kcal: Number(kcal), protein: protein === '' ? undefined : Number(protein), water: Number(water), waterMl: Number(waterMl), hydrationStart, hydrationEnd }, mode);
   }}>
-    <div className="settings-theme"><span>Aparência</span><button type="button" className="button secondary" onClick={toggleTheme}>{theme === 'dark' ? <Sun size={17}/> : <Moon size={17}/>} {theme === 'dark' ? 'Usar tema claro' : 'Usar tema escuro'}</button></div>
+    <fieldset className="segmented segmented-3"><legend>Aparência <small>(muda na hora)</small></legend>
+      {[['system', 'Automático', SunMoon], ['light', 'Claro', Sun], ['dark', 'Escuro', Moon]].map(([id, label, Icon]) => <label key={id} className={themePreference === id ? 'selected' : undefined}>
+        <input type="radio" name="theme" value={id} checked={themePreference === id} onChange={() => onTheme(id)}/><Icon size={16} aria-hidden="true"/>{label}</label>)}
+    </fieldset>
     <fieldset className="segmented"><legend>Modo de acompanhamento</legend>
       {[['simple', 'Simples'], ['detailed', 'Detalhado']].map(([id, label]) => <label key={id} className={mode === id ? 'selected' : undefined}>
         <input type="radio" name="mode" value={id} checked={mode === id} onChange={() => setMode(id)}/>{label}</label>)}
@@ -252,8 +292,29 @@ function SettingsForm({ goal, mode: initialMode, theme, toggleTheme, onSave, onH
     </details>
     {error && <p className="feedback" role="alert">{error}</p>}
     <p className="small muted">As referências são editáveis. Seus registros ficam neste dispositivo.</p>
-    <div className="actions wrap"><button type="button" className="button secondary" onClick={onHelp}>Ajuda e instalação</button><button className="button primary">Salvar preferências</button></div>
+    <button type="button" className="button text-button settings-help" onClick={onHelp}><CircleHelp size={18}/> Ajuda e instalação</button>
+    <div className="sheet-footer"><button className="button primary">Salvar metas e modo</button></div>
   </form>;
+}
+
+const moreItems = [
+  { id: 'recipes', label: 'Receitas', hint: 'Combinações que você costuma preparar', art: 'recipe' },
+  { id: 'diet', label: 'Minha dieta', hint: 'Plano do nutricionista e cardápio', icon: BookOpen },
+  { id: 'vision', label: 'Foto do alimento', hint: 'Frutas e verduras inteiras', art: 'vision' },
+  { id: 'scale', label: 'Balança', hint: 'Pese vários ingredientes no mesmo pote', art: 'scale' },
+  { id: 'settings', label: 'Configurações', hint: 'Metas, aparência, lembretes e backup', icon: Settings },
+  { id: 'help', label: 'Ajuda e instalação', hint: 'Instalar no iPhone e usar offline', icon: CircleHelp },
+];
+
+function MoreMenu({ onPick }) {
+  return <ul className="more-menu">{moreItems.map((item) => {
+    const Icon = item.icon;
+    return <li key={item.id}><button type="button" onClick={() => onPick(item.id)}>
+      <span className="more-icon">{Icon ? <Icon size={22} strokeWidth={1.6}/> : <FoodIcon name={item.art} size={24}/>}</span>
+      <span><strong>{item.label}</strong><small>{item.hint}</small></span>
+      <ChevronRight size={18} aria-hidden="true"/>
+    </button></li>;
+  })}</ul>;
 }
 
 function Help() {
@@ -273,7 +334,11 @@ export default function App({ initialState }) {
   const [page, setPage] = useState('diary');
   const [modal, setModal] = useState(null);
   const [dietMenu, setDietMenu] = useState([]);
-  const [theme, setTheme] = useState(() => document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light');
+  const [themePreference, setThemePreference] = useState(() => {
+    try { return localStorage.getItem('grama-theme') || 'system'; } catch { return 'system'; }
+  });
+  const [systemDark, setSystemDark] = useState(() => matchMedia('(prefers-color-scheme: dark)').matches);
+  const theme = themePreference === 'system' ? (systemDark ? 'dark' : 'light') : themePreference;
   const [online, setOnline] = useState(navigator.onLine);
   const [notice, setNotice] = useState(null);
   const [storageError, setStorageError] = useState(false);
@@ -333,9 +398,16 @@ export default function App({ initialState }) {
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
-    document.querySelector('meta[name="theme-color"]').content = theme === 'dark' ? '#161d17' : '#f7f4ec';
-    try { localStorage.setItem('grama-theme', theme); } catch {}
-  }, [theme]);
+    document.querySelector('meta[name="theme-color"]').content = theme === 'dark' ? '#15100c' : '#f8f3ed';
+    try { localStorage.setItem('grama-theme', themePreference); } catch {}
+  }, [theme, themePreference]);
+
+  useEffect(() => {
+    const query = matchMedia('(prefers-color-scheme: dark)');
+    const change = (event) => setSystemDark(event.matches);
+    query.addEventListener('change', change);
+    return () => query.removeEventListener('change', change);
+  }, []);
 
   useLayoutEffect(() => {
     if (modal || !dialogTrigger.current) return;
@@ -392,7 +464,7 @@ export default function App({ initialState }) {
       activitySettings: activity ? { ...current.activitySettings, ...activity } : current.activitySettings,
     }));
     setModal(null);
-    notify(activity ? 'Referências calculadas.' : 'Tudo pronto.');
+    notify(activity ? 'Referências calculadas. Toque em Registrar para começar.' : 'Tudo pronto. Toque em Registrar para começar.');
   }
 
   function closeModal() {
@@ -414,9 +486,18 @@ export default function App({ initialState }) {
 
   function navigate(route) {
     if (route === 'vision') {
-      editFood({ initialMode: 'photo' });
+      editFood({ initialMode: 'photo', meal: date === today ? mealForTime() : undefined });
       return;
     }
+    if (route === 'register') {
+      editFood({ meal: date === today ? mealForTime() : undefined });
+      return;
+    }
+    if (route === 'more') {
+      showModal({ type: 'more' });
+      return;
+    }
+    if (modal?.type === 'more') setModal(null);
     setPage(route);
     if (route !== page) {
       window.scrollTo(0, 0);
@@ -514,7 +595,7 @@ export default function App({ initialState }) {
 
   const openBaseline = () => showModal({ type: 'baseline' });
   const close = closeModal;
-  const toggleTheme = () => setTheme((current) => current === 'dark' ? 'light' : 'dark');
+  const toggleTheme = () => setThemePreference(theme === 'dark' ? 'light' : 'dark');
   const recent = modal?.type === 'editor' ? recentFoods(state.days) : [];
   const modalTitles = {
     editor: modal?.entry ? 'Corrigir registro' : 'Registrar alimento',
@@ -526,6 +607,7 @@ export default function App({ initialState }) {
     baseline: 'Gasto de referência',
     plannedMeal: modal?.option?.name,
     onboarding: state.profile ? 'Perfil e referências' : 'Boas-vindas ao GRAMA',
+    more: 'Mais opções',
   };
 
   return <>
@@ -555,12 +637,16 @@ export default function App({ initialState }) {
         notify('Receita salva.');
       }} onDelete={() => { commit((current) => ({ ...current, recipes: current.recipes.filter((item) => item.id !== modal.recipe.id) })); close(); notify('Receita excluída.'); }}/>}
       {modal.type === 'useRecipe' && <UseRecipe recipe={modal.recipe} onSave={saveRecipeToDay}/>}
-      {modal.type === 'settings' && <SettingsForm goal={state.goal} mode={simple ? 'simple' : 'detailed'} hydrationOpen={modal.hydrationOpen} theme={theme} toggleTheme={toggleTheme} onHelp={() => showModal({ type: 'help' })} onProfile={() => showModal({ type: 'onboarding' })}
+      {modal.type === 'settings' && <SettingsForm goal={state.goal} mode={simple ? 'simple' : 'detailed'} hydrationOpen={modal.hydrationOpen} themePreference={themePreference} onTheme={setThemePreference} onHelp={() => showModal({ type: 'help' })} onProfile={() => showModal({ type: 'onboarding' })}
         onSave={(goal, mode) => { commit((current) => ({ ...current, goal, profile: { ...current.profile, mode } })); close(); notify('Preferências salvas.'); }}/>}
       {modal.type === 'onboarding' && <Onboarding profile={state.profile} goal={state.goal} onFinish={finishOnboarding}/>}
       {modal.type === 'settings' && <Reminders settings={state.reminders} goal={{ ...hydrationDefaults, ...state.goal }} onChange={(reminders) => { commit((current) => ({ ...current, reminders })); notify(reminders.active ? 'Lembretes salvos.' : 'Lembretes desativados.'); }}/>}
       {modal.type === 'settings' && <DataBackup onExport={exportBackup} onRestore={restoreBackup}/>}
       {modal.type === 'help' && <Help/>}
+      {modal.type === 'more' && <MoreMenu onPick={(route) => {
+        if (route === 'settings' || route === 'help') showModal({ type: route });
+        else navigate(route);
+      }}/>}
       {modal.type === 'plannedMeal' && <PlannedMealForm option={modal.option} date={modal.date}
         onSave={(items) => saveEntriesToDay(items, 'Alimentos da dieta registrados.')}/>}
       {modal.type === 'workout' && <WorkoutForm activity={modal.activity} workout={modal.workout} date={modal.date}

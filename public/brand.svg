@@ -1,4 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="15" fill="#1e402c"/>
-  <path fill="#e4ecbc" d="M18 48c-7-15 3-22 15-29-1 12-6 22-15 29Zm14-10c2-13 10-20 19-24 1 13-6 21-19 24Z"/>
+  <defs>
+    <linearGradient id="metal" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#e48a45"/><stop offset=".32" stop-color="#b4501a"/><stop offset=".58" stop-color="#8f3a0b"/><stop offset=".8" stop-color="#a8460f"/><stop offset="1" stop-color="#d77a35"/>
+    </linearGradient>
+    <linearGradient id="shine" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="15" fill="url(#metal)"/>
+  <rect width="64" height="64" rx="15" fill="url(#shine)"/>
+  <path fill="#fff4ea" d="M18 48c-7-15 3-22 15-29-1 12-6 22-15 29Zm14-10c2-13 10-20 19-24 1 13-6 21-19 24Z"/>
 </svg>
